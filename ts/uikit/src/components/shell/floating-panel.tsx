@@ -10,6 +10,7 @@ import type { IconName } from "../../generated/icons";
 /** What of its area stays in the viewport however it is dragged. */
 const KEPT = 0.25;
 const MIN = { width: 240, height: 120 };
+const BOTTOM_GAP = 8;
 
 /** Its size once resized: `height: null` when only its width was, its content then sets the height. */
 export type PanelSize = { width: number; height: number | null };
@@ -83,7 +84,8 @@ function track(e: React.PointerEvent<HTMLElement>, move: (m: PointerEvent) => vo
 
 /**
  * A non-modal window over the page, dragged by its title bar, partly past the viewport's left and right edges, resized by its right
- * and bottom edges and its corner, which never leave the viewport's bottom: dragged lower, it is cut shorter; the page under it stays live. Focused when it opens, Escape closes it while it is the
+ * and bottom edges and its corner, which never leave the viewport's bottom: dragged lower, it is cut shorter, and keeps that height dragged back up, as
+ * one opened too tall for the viewport keeps the height it was cut to; the page under it stays live. Focused when it opens, Escape closes it while it is the
  * top of the dismiss stack.
  */
 export function FloatingPanel({
@@ -178,15 +180,32 @@ export function FloatingPanel({
         aria-labelledby={titleId}
         tabIndex={-1}
         data-slot="floating-panel"
-        style={{ display: minimized ? "none" : undefined, left: pos.x, top: pos.y, width: size?.width, height: size?.height ?? undefined, maxHeight: `calc(100vh - ${Math.max(0, pos.y)}px - 0.5rem)` }}
+        style={{ display: minimized ? "none" : undefined, left: pos.x, top: pos.y, width: size?.width, height: size?.height ?? undefined, maxHeight: `calc(100vh - ${Math.max(0, pos.y) + BOTTOM_GAP}px)` }}
         className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col rounded-panel border border-border bg-popover text-ink shadow-md outline-none"
       >
         <div
           data-slot="floating-panel-title"
           onPointerDown={e => {
             if ((e.target as HTMLElement).closest("button") !== null) return;
+            const box = ref.current!.getBoundingClientRect();
+            const body = ref.current!.children[1]!;
+            const width = size?.width ?? box.width;
+            let height = size?.height ?? (body.scrollHeight > body.clientHeight ? box.height : null);
+            if (height !== (size?.height ?? null)) setSize({ width, height });
             const from = { x: e.clientX - pos.x, y: e.clientY - pos.y };
-            track(e, m => setPos(clamp({ x: m.clientX - from.x, y: m.clientY - from.y })), told);
+            track(
+              e,
+              m => {
+                const next = clamp({ x: m.clientX - from.x, y: m.clientY - from.y });
+                const room = Math.max(MIN.height, window.innerHeight - Math.max(0, next.y) - BOTTOM_GAP);
+                if (room < (height ?? box.height)) {
+                  height = room;
+                  setSize({ width, height });
+                }
+                setPos(next);
+              },
+              told,
+            );
           }}
           className="flex h-(--control-h-sm) shrink-0 cursor-grab touch-none items-center gap-1 border-b border-border pr-1 pl-3 text-body-s font-medium select-none active:cursor-grabbing"
         >
