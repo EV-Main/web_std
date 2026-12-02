@@ -49,7 +49,7 @@ const PARITY_ONLY: &[(&str, fn() -> AnyView)] = &[
 	("FieldParts", p_field_parts), ("FormMessage", p_form_message), ("InputGroupParts", p_input_group_parts), ("Toaster", p_toaster),
 	("CommandParts", p_command_parts), ("CommandSiblings", p_command_siblings),
 	("SelectSiblings", p_select_siblings), ("DialogSiblings", p_dialog_siblings), ("PopupSiblings", p_popup_siblings), ("MenuSiblings", p_menu_siblings),
-	("KeyHint", p_key_hint), ("KeyHelp", p_key_help),
+	("KeyHint", p_key_hint), ("KeyHelp", p_key_help), ("PageKeys", p_page_keys),
 ];
 
 // ── Tier A — static ────────────────────────────────────────────────────────
@@ -2401,6 +2401,19 @@ fn p_key_hint() -> AnyView {
 		} />
 	}
 	.into_any()
+}
+
+fn p_page_keys() -> AnyView {
+	use ev_lib::keymap::Chord;
+	view! {
+		<PageKeys help=Chord {
+			key: "?",
+			ctrl: false,
+			alt: false,
+			meta: false,
+		}
+			.into() />
+	}.into_any()
 }
 
 fn p_key_help() -> AnyView {

@@ -3,6 +3,8 @@
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub(crate) use page::bind;
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+pub(crate) use page::{help, watch_hint};
 
 use crate::ui::uikit::core::CalendarDate;
 
@@ -138,17 +140,26 @@ fn copy_by_selection(text: &str) -> bool {
 	copied
 }
 
-/// What a key the kit binds runs. Labelled for a host's hint and help.
+/// What a bound key runs. Labelled for a host's hint and help.
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 #[derive(Clone)]
-pub(crate) struct Leaf {
-	pub(crate) label: &'static str,
+pub struct Leaf {
+	pub(crate) label: String,
 	pub(crate) run: std::rc::Rc<dyn Fn()>,
+}
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+impl Leaf {
+	pub fn new(label: impl Into<String>, run: impl Fn() + 'static) -> Self {
+		Self {
+			label: label.into(),
+			run: std::rc::Rc::new(run),
+		}
+	}
 }
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 impl std::fmt::Display for Leaf {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		f.write_str(self.label)
+		f.write_str(&self.label)
 	}
 }
 
@@ -162,21 +173,41 @@ mod page {
 	use web_sys::wasm_bindgen::{JsCast, closure::Closure};
 
 	use super::Leaf;
-	use crate::ui::keymap::{Binding, KeyInput, Keymap, Platform, Step, Trie};
+	use crate::ui::keymap::{Binding, HelpRow, Hint, KeyInput, Keymap, Platform, Step, Trie};
+
+	type Watcher = std::rc::Rc<dyn Fn(Option<Hint>)>;
 
 	struct Page {
 		next: u64,
 		bound: Vec<(u64, Binding<Leaf>)>,
 		trie: Trie<Leaf>,
+		watcher: Option<Watcher>,
 	}
 
 	impl Page {
-		fn rebuild(&mut self) {
+		/// The watcher to tell, when this closed an open scope.
+		fn rebuild(&mut self) -> Option<Watcher> {
+			let open = self.trie.hint().is_some();
 			let keymap = Keymap {
 				root: self.bound.iter().map(|(_, b)| b.clone()).collect(),
 			};
 			self.trie = Trie::new(&keymap, Platform::current(), |_| true);
+			self.watcher.clone().filter(|_| open)
 		}
+	}
+
+	fn page<R>(f: impl FnOnce(&mut Page) -> R) -> R {
+		PAGE.with_borrow_mut(|slot| {
+			f(slot.get_or_insert_with(|| {
+				listen();
+				Page {
+					next: 0,
+					bound: Vec::new(),
+					trie: Trie::new(&Keymap { root: Vec::new() }, Platform::current(), |_| true),
+					watcher: None,
+				}
+			}))
+		})
 	}
 
 	thread_local! {
@@ -187,44 +218,70 @@ mod page {
 	pub(crate) struct PageBinding(u64);
 
 	pub(crate) fn bind(binding: Binding<Leaf>) -> PageBinding {
-		PAGE.with_borrow_mut(|slot| {
-			let page = slot.get_or_insert_with(|| {
-				listen();
-				Page {
-					next: 0,
-					bound: Vec::new(),
-					trie: Trie::new(&Keymap { root: Vec::new() }, Platform::current(), |_| true),
-				}
-			});
+		let (id, closed) = page(|page| {
 			let id = page.next;
 			page.next += 1;
 			page.bound.push((id, binding));
-			page.rebuild();
-			PageBinding(id)
-		})
+			(id, page.rebuild())
+		});
+		if let Some(watcher) = closed {
+			watcher(None);
+		}
+		PageBinding(id)
 	}
 
 	impl Drop for PageBinding {
 		fn drop(&mut self) {
-			PAGE.with_borrow_mut(|slot| {
-				let page = slot.as_mut().expect("a PageBinding is only made by `bind`, which creates the page");
+			let closed = page(|page| {
 				page.bound.retain(|(id, _)| *id != self.0);
-				page.rebuild();
+				page.rebuild()
 			});
+			if let Some(watcher) = closed {
+				watcher(None);
+			}
 		}
+	}
+
+	/// Told the open scope's hint on every change, until dropped. One a page.
+	pub(crate) struct HintWatch;
+
+	pub(crate) fn watch_hint(watcher: impl Fn(Option<Hint>) + 'static) -> HintWatch {
+		page(|page| {
+			assert!(page.watcher.is_none(), "one hint watcher a page: it is the page's which-key popup");
+			page.watcher = Some(std::rc::Rc::new(watcher));
+		});
+		HintWatch
+	}
+
+	impl Drop for HintWatch {
+		fn drop(&mut self) {
+			page(|page| page.watcher = None);
+		}
+	}
+
+	/// Every leaf bound now.
+	pub(crate) fn help() -> Vec<HelpRow> {
+		page(|page| page.trie.help())
 	}
 
 	// Attached for the page's lifetime: a leaf whose run drops the last binding must not free the
 	// closure it runs inside.
 	fn listen() {
 		let listener = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
-			let step = PAGE.with_borrow_mut(|slot| slot.as_mut().expect("the listener is attached with the page").trie.key(&KeyInput::from(&e)));
+			let (step, hint, watcher) = PAGE.with_borrow_mut(|slot| {
+				let page = slot.as_mut().expect("the listener is attached with the page");
+				let step = page.trie.key(&KeyInput::from(&e));
+				(step, page.trie.hint(), page.watcher.clone())
+			});
+			// After the borrow: a watcher or a leaf may bind or drop a binding.
+			if let Some(watcher) = watcher.filter(|_| !matches!(step, Step::Pass { cancelled: false })) {
+				watcher(hint);
+			}
 			if let Step::Pass { .. } = step {
 				return;
 			}
 			e.prevent_default();
 			e.stop_propagation();
-			// After the borrow: a leaf may bind or drop a binding.
 			if let Step::Run { command, .. } = step {
 				(command.run)();
 			}

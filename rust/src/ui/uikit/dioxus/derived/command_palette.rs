@@ -126,11 +126,14 @@ pub fn CommandPalette(
 /// build does nothing here, server rendering included.
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled: bool) {
-	use std::{any::Any, cell::RefCell, rc::Rc};
+	use std::{cell::RefCell, rc::Rc};
 
 	use crate::ui::{
 		keymap::{Binding, Node},
-		uikit::{core::COMMAND_PALETTE, dioxus::primitives::use_keys, host::Leaf},
+		uikit::{
+			core::COMMAND_PALETTE,
+			dioxus::{Leaf, use_binding},
+		},
 	};
 
 	type Trigger = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
@@ -138,43 +141,30 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 	// callback without being bound again.
 	let latest: Trigger = use_hook(|| Rc::new(RefCell::new(None)));
 	*latest.borrow_mut() = Some(Box::new(on_trigger));
-	let keys = use_keys();
-	let bound = use_hook(|| Rc::new(RefCell::new(None::<Box<dyn Any>>)));
-	{
-		let bound = bound.clone();
-		use_effect(use_reactive!(|enabled| {
-			let mut slot = bound.borrow_mut();
-			if !enabled {
-				*slot = None;
-				return;
-			}
-			if slot.is_none() {
-				let latest = latest.clone();
-				let run = Rc::new(move || {
-					// Taken out for the call: a trigger that re-renders the caller
-					// would otherwise meet its own slot still borrowed.
-					let taken = latest.borrow_mut().take();
-					if let Some(mut f) = taken {
-						f();
-						let mut slot = latest.borrow_mut();
-						if slot.is_none() {
-							*slot = Some(f);
+	use_binding(
+		move || {
+			let latest = latest.clone();
+			Binding {
+				on: COMMAND_PALETTE,
+				node: Node::Run {
+					id: "command-palette".into(),
+					command: Leaf::new("Command palette", move || {
+						// Taken out for the call: a trigger that re-renders the caller
+						// would otherwise meet its own slot still borrowed.
+						let taken = latest.borrow_mut().take();
+						if let Some(mut f) = taken {
+							f();
+							let mut slot = latest.borrow_mut();
+							if slot.is_none() {
+								*slot = Some(f);
+							}
 						}
-					}
-				});
-				*slot = Some(keys.bind(Binding {
-					on: COMMAND_PALETTE,
-					node: Node::Run {
-						id: "command-palette".into(),
-						command: Leaf { label: "Command palette", run },
-					},
-				}));
+					}),
+				},
 			}
-		}));
-	}
-	use_drop(move || {
-		bound.borrow_mut().take();
-	});
+		},
+		enabled,
+	);
 }
 
 /// See the `wasm` build of this hook: without a page there is nothing to bind in.

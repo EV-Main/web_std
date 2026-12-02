@@ -10,6 +10,7 @@ pub(super) mod header_controls;
 pub(super) mod key_help;
 pub(super) mod key_hint;
 pub(super) mod logo;
+pub(super) mod page_keys;
 pub(super) mod smart_header;
 pub(super) mod status_screen;
 pub(super) mod system_banner;

@@ -152,31 +152,24 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 		keymap::{Binding, Node},
 		uikit::{
 			core::COMMAND_PALETTE,
-			host::{Leaf, bind},
+			leptos::{Leaf, use_binding},
 		},
 	};
 
-	let enabled = enabled.into();
 	let trigger = Rc::new(RefCell::new(on_trigger));
-	// Dropping the binding unbinds it, so it goes with this owner.
-	let bound = StoredValue::new_local(None);
-	Effect::new(move |_| {
-		if !enabled.get() {
-			bound.set_value(None);
-		} else if bound.with_value(Option::is_none) {
+	use_binding(
+		move || {
 			let trigger = Rc::clone(&trigger);
-			bound.set_value(Some(bind(Binding {
+			Binding {
 				on: COMMAND_PALETTE,
 				node: Node::Run {
 					id: "command-palette".into(),
-					command: Leaf {
-						label: "Command palette",
-						run: Rc::new(move || (trigger.borrow_mut())()),
-					},
+					command: Leaf::new("Command palette", move || (trigger.borrow_mut())()),
 				},
-			})));
-		}
-	});
+			}
+		},
+		enabled,
+	);
 }
 
 /// See the `wasm` build of this hook: without a page there is nothing to bind in.

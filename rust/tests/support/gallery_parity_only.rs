@@ -15,7 +15,7 @@ const PARITY_ONLY: &[(&str, fn() -> Element)] = &[
 	("RadioGroupSiblings", p_radio_group_siblings), ("ToggleGroupSiblings", p_toggle_group_siblings), ("CarouselSiblings", p_carousel_siblings),
 	("InputOTPSiblings", p_input_otp_siblings), ("SidebarSiblings", p_sidebar_siblings),
 	("SelectSiblings", p_select_siblings), ("DialogSiblings", p_dialog_siblings), ("PopupSiblings", p_popup_siblings), ("MenuSiblings", p_menu_siblings),
-	("KeyHint", p_key_hint), ("KeyHelp", p_key_help),
+	("KeyHint", p_key_hint), ("KeyHelp", p_key_help), ("PageKeys", p_page_keys),
 ];
 
 fn p_alert_dialog_trigger() -> Element {
@@ -876,6 +876,13 @@ fn p_key_hint() -> Element {
 	};
 	rsx! {
 		KeyHint { hint: Hint { prefix: "Space".into(), rows: vec![row("G", "Go to", true), row("Shift+U", "Undo all", false)] } }
+	}
+}
+
+fn p_page_keys() -> Element {
+	use ev_lib::keymap::Chord;
+	rsx! {
+		PageKeys { help: Chord { key: "?", ctrl: false, alt: false, meta: false }.into() }
 	}
 }
 

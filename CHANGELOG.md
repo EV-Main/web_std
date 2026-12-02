@@ -107,6 +107,11 @@ Rust crate and its TypeScript mirror at once.
 
 ### Added
 
+- **A Rust app's own keys in the page's keymap** (`ev_lib` `uikit`, Dioxus and
+  Leptos): `use_binding(binding, enabled)` binds a `Binding<Leaf>` (`Leaf::new(label,
+  run)`) while enabled and with its caller; `PageKeys { help }` shows the which-key
+  hint for the open scope and, on `help`, every bound key in `KeyHelp`. The mirror
+  of the TS `useBinding` and `KeymapProvider`'s hint and help.
 - **`@evinvest/figma-render`** (0.1.0, no Rust twin): a Playwright suite's
   pages into Figma frames. `defineFigmaSuite({ test }, urls, { hide })`, its
   `settle`, and the `evinvest-figma-render` bin (`frames` lists the
@@ -665,6 +670,8 @@ Rust crate and its TypeScript mirror at once.
 
 ### Fixed
 
+- **A field marked `autofocus` in a Dioxus `PopoverContent` takes focus** once the
+  panel shows: hidden while measured, it couldn't as it mounted.
 - **Rust `Popover` stays in the viewport** (Dioxus, Leptos): a panel that would cross
   the viewport's side is shifted back inside it, 8px off the edge, measured once it mounts.
 - **`cn!` merges the `(--var)` shorthand like `tailwind-merge`** (`ev_lib`

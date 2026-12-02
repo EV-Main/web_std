@@ -104,6 +104,7 @@ pub use label::Label;
 pub use logo::Logo;
 pub use menubar::*;
 pub use navigation_menu::*;
+pub use page_keys::{PageKeys, use_binding};
 pub use pagination::{Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious};
 pub use popover::*;
 pub use popover_form::{PopoverForm, PopoverFormLabels};
@@ -140,4 +141,4 @@ pub use workspace_tabs::{WorkspaceTab, WorkspaceTabs};
 
 pub use crate::ui::uikit::core::{FormControlContext, toggle_classes};
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-pub use crate::ui::uikit::host::write_clipboard;
+pub use crate::ui::uikit::host::{Leaf, write_clipboard};

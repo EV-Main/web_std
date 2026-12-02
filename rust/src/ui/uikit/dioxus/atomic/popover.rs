@@ -82,6 +82,22 @@ pub fn PopoverContent(
 	let layer = ctx.layer.clone();
 	let mut viewport = use_signal(|| None::<std::rc::Rc<MountedData>>);
 	let mut shift = use_signal(|| None::<f64>);
+	let mut panel = use_signal(|| None::<std::rc::Rc<MountedData>>);
+	// hidden while measured, a field asking for focus couldn't take it as it mounted
+	use_effect(move || {
+		if shift().is_none() {
+			return;
+		}
+		#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+		{
+			use web_sys::wasm_bindgen::JsCast as _;
+			let panel = panel.peek().clone().expect("measured once mounted");
+			let el = panel.downcast::<web_sys::Element>().expect("dioxus-web mounts a web_sys::Element");
+			if let Some(field) = el.query_selector("[autofocus]").expect("a valid selector") {
+				field.unchecked_into::<web_sys::HtmlElement>().focus().expect("an element takes focus");
+			}
+		}
+	});
 	rsx! {
 		div {
 			class: "fixed inset-0 z-40",
@@ -91,6 +107,7 @@ pub fn PopoverContent(
 		div {
 			style: match shift() { Some(dx) => format!("visibility: visible; transform: translateX({dx}px)"), None => "visibility: hidden; transform: none".into() },
 			onmounted: move |e| async move {
+				panel.set(Some(e.data()));
 				let view = viewport.peek().clone().expect("the backdrop mounts before the panel after it");
 				let (Ok(view), Ok(panel)) = (view.get_client_rect().await, e.data().get_client_rect().await) else {
 					shift.set(Some(0.)); // a renderer without layout: placed as `align` says

@@ -59,6 +59,7 @@ PlayfairDisplay-Italic.ttf
 [--tone-fill:var(--tint-primary-fill)] [--tone-edge:var(--tint-primary-edge)] [--tone-wash:var(--tint-primary-wash)] [--tone-ink:var(--primary-ink)]
 [--tone-fill:var(--tint-warn-fill)] [--tone-edge:var(--tint-warn-edge)] [--tone-wash:var(--tint-warn-wash)] [--tone-ink:var(--accent-warn)]
 [.border-t]:pt-4
+[autofocus]
 [overflow-wrap:anywhere]
 absolute inset-0 h-full w-full opacity-0 disabled:cursor-not-allowed
 absolute inset-0 top-1/2 shrink-0 bg-border h-px w-full
@@ -637,6 +638,7 @@ inset-y-0 right-0 w-3/4 flex-row border-l sm:max-w-sm
 invisible
 justify-between
 justify-end
+key-help
 key-help-title
 last:rounded-r-control
 left-0
