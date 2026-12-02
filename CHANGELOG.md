@@ -107,6 +107,9 @@ Rust crate and its TypeScript mirror at once.
 
 ### Added
 
+- **`ev_lib::keymap::page`** (`keymap` + `wasm`): the page's keymap without the kit —
+  `bind(Binding<Leaf>)`, held while its `PageBinding` lives — so a framework the app hosts binds
+  into the same one. The kit's `Leaf` is this one.
 - **A Rust app's own keys in the page's keymap** (`ev_lib` `uikit`, Dioxus and
   Leptos): `use_binding(binding, enabled)` binds a `Binding<Leaf>` (`Leaf::new(label,
   run)`) while enabled and with its caller; `PageKeys { help }` shows the which-key

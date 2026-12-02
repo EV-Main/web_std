@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-use crate::ui::uikit::host::Leaf;
+use crate::ui::keymap::page::Leaf;
 use crate::ui::{
 	keymap::{Binding, Hint, Trigger},
 	uikit::dioxus::{KeyHelp, KeyHelpLabels, KeyHint},
@@ -51,7 +51,7 @@ pub fn PageKeys(help: Trigger, #[props(default)] labels: KeyHelpLabels) -> Eleme
 	{
 		use std::{cell::RefCell, rc::Rc};
 
-		use crate::ui::{keymap::Node, uikit::host::watch_hint};
+		use crate::ui::keymap::{Node, page::watch_hint};
 
 		let watch = use_hook(|| {
 			Rc::new(RefCell::new(Some(watch_hint(move |h| {
@@ -80,7 +80,7 @@ pub fn PageKeys(help: Trigger, #[props(default)] labels: KeyHelpLabels) -> Eleme
 	#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
 	let _ = help;
 	#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-	let rows = if open() { crate::ui::uikit::host::help() } else { Vec::new() };
+	let rows = if open() { crate::ui::keymap::page::help() } else { Vec::new() };
 	#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
 	let rows = Vec::new();
 	rsx! {

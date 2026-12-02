@@ -3,6 +3,9 @@
 
 use std::{collections::HashSet, fmt::Display};
 
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+pub mod page;
+
 /// One keydown to match. `key` is what [`KeyInput`] normalizes to: a printable ASCII char, whose
 /// case carries Shift (`"u"`, `"U"`, `"?"`), or a named key (`"Backspace"`). Shift is never a flag.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -542,9 +542,9 @@ pub(crate) enum Keys {
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 impl Keys {
 	/// Bound until the returned guard drops.
-	pub(crate) fn bind(&self, binding: crate::ui::keymap::Binding<crate::ui::uikit::host::Leaf>) -> Box<dyn std::any::Any> {
+	pub(crate) fn bind(&self, binding: crate::ui::keymap::Binding<crate::ui::keymap::page::Leaf>) -> Box<dyn std::any::Any> {
 		match self {
-			Self::Page => Box::new(crate::ui::uikit::host::bind(binding)),
+			Self::Page => Box::new(crate::ui::keymap::page::bind(binding)),
 			#[cfg(feature = "mfe")]
 			Self::Hosted(hosted) => Box::new(hosted.dispatch_keymap(&binding, |leaf| (leaf.run)())),
 		}

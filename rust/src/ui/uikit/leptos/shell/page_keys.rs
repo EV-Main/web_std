@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-use crate::ui::uikit::host::Leaf;
+use crate::ui::keymap::page::Leaf;
 use crate::ui::{
 	keymap::{Binding, Hint, Trigger},
 	uikit::leptos::{KeyHelp, KeyHelpLabels, KeyHint},
@@ -11,7 +11,7 @@ use crate::ui::{
 /// `enabled` turns on: a leaf reads what it acts on as it runs.
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub fn use_binding(binding: impl Fn() -> Binding<Leaf> + 'static, enabled: impl Into<Signal<bool>>) {
-	use crate::ui::uikit::host::bind;
+	use crate::ui::keymap::page::bind;
 
 	let enabled = enabled.into();
 	// Dropping the binding unbinds it, so it goes with this owner.
@@ -39,7 +39,7 @@ pub fn PageKeys(help: Trigger, #[prop(optional)] labels: KeyHelpLabels) -> impl 
 	let open = RwSignal::new(false);
 	#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 	{
-		use crate::ui::{keymap::Node, uikit::host::watch_hint};
+		use crate::ui::keymap::{Node, page::watch_hint};
 
 		let watch = StoredValue::new_local(Some(watch_hint(move |h| hint.set(h))));
 		on_cleanup(move || watch.set_value(None));
@@ -61,7 +61,7 @@ pub fn PageKeys(help: Trigger, #[prop(optional)] labels: KeyHelpLabels) -> impl 
 		{move || hint.get().map(|hint| view! { <KeyHint hint /> })}
 		{move || {
 			#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-			let rows = if open.get() { crate::ui::uikit::host::help() } else { Vec::new() };
+			let rows = if open.get() { crate::ui::keymap::page::help() } else { Vec::new() };
 			#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
 			let rows = Vec::new();
 			view! {

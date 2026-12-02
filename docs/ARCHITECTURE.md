@@ -299,6 +299,9 @@ behaviour both suites run.
 - **The page's footprint is the root, plus Esc while a scope is open.** Every other chord waits
   behind a root scope (a leader). A miss closes the open scope; a lone modifier does not; a root
   scope's chord pressed inside another restarts at it.
+- **A page has one keymap.** Whatever claims keys on it — the kit, a framework the app hosts
+  (tilers), the app — binds into `keymap::page` (Rust) or the provider (TS): a listener of its own
+  would hear the keys the page's acted on, and act on them again.
 - **The page's keymap hears a key first**, ahead of the handlers of what it hosts (an element, a
   same-origin frame while it or a frame nested in it holds focus); what it leaves reaches them
   untouched. A key from a frame counts as aimed at an editable: the frame's app keeps its root
