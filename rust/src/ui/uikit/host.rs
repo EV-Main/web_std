@@ -59,6 +59,23 @@ pub fn write_clipboard(text: &str, done: impl FnOnce(bool) + 'static) {
 	}
 }
 
+/// What a bound key runs. Labelled for a host's hint and help.
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+#[derive(Clone)]
+pub struct Leaf {
+	pub(crate) label: String,
+	pub(crate) run: std::rc::Rc<dyn Fn()>,
+}
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+impl Leaf {
+	pub fn new(label: impl Into<String>, run: impl Fn() + 'static) -> Self {
+		Self {
+			label: label.into(),
+			run: std::rc::Rc::new(run),
+		}
+	}
+}
+
 /// Today on the host clock, or `None` where the build has no clock to read.
 ///
 /// Web (`wasm32` + the `wasm` feature) reads the browser's local date, like the
@@ -138,23 +155,6 @@ fn copy_by_selection(text: &str) -> bool {
 	let copied = document.dyn_ref::<web_sys::HtmlDocument>().and_then(|d| d.exec_command("copy").ok()).unwrap_or(false);
 	area.remove();
 	copied
-}
-
-/// What a bound key runs. Labelled for a host's hint and help.
-#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-#[derive(Clone)]
-pub struct Leaf {
-	pub(crate) label: String,
-	pub(crate) run: std::rc::Rc<dyn Fn()>,
-}
-#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-impl Leaf {
-	pub fn new(label: impl Into<String>, run: impl Fn() + 'static) -> Self {
-		Self {
-			label: label.into(),
-			run: std::rc::Rc::new(run),
-		}
-	}
 }
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 impl std::fmt::Display for Leaf {
