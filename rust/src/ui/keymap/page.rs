@@ -11,6 +11,8 @@ use web_sys::wasm_bindgen::{JsCast, closure::Closure};
 use super::HelpRow;
 use super::{Binding, Hint, KeyInput, Keymap, Platform, Step, Trie};
 
+type Watcher = Rc<dyn Fn(Option<Hint>)>;
+
 /// What a bound key runs. Labelled for a host's hint and help.
 #[derive(Clone)]
 pub struct Leaf {
@@ -32,7 +34,23 @@ impl std::fmt::Display for Leaf {
 	}
 }
 
-type Watcher = Rc<dyn Fn(Option<Hint>)>;
+/// A binding in the page's keymap until dropped.
+pub struct PageBinding(u64);
+
+/// `binding` among the page's: a chord another binds too, in one scope, panics as the page's keymap
+/// is resolved.
+pub fn bind(binding: Binding<Leaf>) -> PageBinding {
+	let (id, closed) = page(|page| {
+		let id = page.next;
+		page.next += 1;
+		page.bound.push((id, binding));
+		(id, page.rebuild())
+	});
+	if let Some(watcher) = closed {
+		watcher(None);
+	}
+	PageBinding(id)
+}
 
 struct Page {
 	next: u64,
@@ -69,24 +87,6 @@ fn page<R>(f: impl FnOnce(&mut Page) -> R) -> R {
 
 thread_local! {
 	static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
-}
-
-/// A binding in the page's keymap until dropped.
-pub struct PageBinding(u64);
-
-/// `binding` among the page's: a chord another binds too, in one scope, panics as the page's keymap
-/// is resolved.
-pub fn bind(binding: Binding<Leaf>) -> PageBinding {
-	let (id, closed) = page(|page| {
-		let id = page.next;
-		page.next += 1;
-		page.bound.push((id, binding));
-		(id, page.rebuild())
-	});
-	if let Some(watcher) = closed {
-		watcher(None);
-	}
-	PageBinding(id)
 }
 
 impl Drop for PageBinding {
