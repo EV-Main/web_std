@@ -7,7 +7,7 @@ import type { ErrorCode, components, paths } from "./fixtures/conductor/schema";
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const is = <T extends true>(t: T) => t;
 
-const api = createApi<paths>({ document: openapi, baseUrl: "/api/v1", onUnauthenticated: () => undefined });
+const api = createApi<paths>({ document: openapi, validators: {}, baseUrl: "/api/v1", onUnauthenticated: () => undefined });
 
 export async function calls() {
   const kit = await api.GET("/gmbs/{id}/kit", { params: { path: { id: 1 } } });
@@ -36,11 +36,11 @@ export async function calls() {
   // @ts-expect-error the path parameter is required
   api.url("/gmbs/{id}/kit");
 
-  const hopped = createApi<paths, "gateway_down">({ document: openapi, baseUrl: "/api/v1", onUnauthenticated: () => undefined, hop: { gateway_down: 503 } });
+  const hopped = createApi<paths, "gateway_down">({ document: openapi, validators: {}, baseUrl: "/api/v1", onUnauthenticated: () => undefined, hop: { gateway_down: 503 } });
   const viaHop = await hopped.GET("/gmbs/{id}/kit", { params: { path: { id: 1 } } });
   if (viaHop.error) is<Equal<typeof viaHop.error.code, ErrorCode | "gateway_down" | "network">>(true);
   // @ts-expect-error a hop's codes are named in the type, or it has none
-  createApi<paths>({ document: openapi, baseUrl: "/api/v1", onUnauthenticated: () => undefined, hop: { gateway_down: 503 } });
+  createApi<paths>({ document: openapi, validators: {}, baseUrl: "/api/v1", onUnauthenticated: () => undefined, hop: { gateway_down: 503 } });
 
   const failure: Failure<paths> = { code: "network", error: "" };
   return failure;

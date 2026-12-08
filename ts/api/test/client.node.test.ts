@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { compileValidators } from "../src/compile";
 import { createApi } from "../src/index";
 import document from "./fixtures/notes.json";
 import type { paths } from "./fixtures/notes";
+import { validatorsOf } from "./validators";
+
+const validators = await validatorsOf(document, "notes");
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -13,6 +17,7 @@ function notes(answer: (request: Request) => Response | Promise<Response>, hop?:
   const api = createApi<paths, "csrf" | "unavailable" | "conflict">({
     ...(hop === undefined ? {} : { hop }),
     document,
+    validators,
     baseUrl: "http://service.test/api/v1",
     onUnauthenticated,
     headers: (method) => (method === "GET" ? {} : { "x-csrf": "t" }),
@@ -76,7 +81,18 @@ describe("network", () => {
   it("is a code no document may list", () => {
     const listing = structuredClone(document) as { paths: Record<string, Record<string, { "x-errors": Record<string, number> }>> };
     listing.paths["/live"]!["get"]!["x-errors"]["network"] = 503;
-    expect(() => createApi<paths>({ document: listing, baseUrl: "/", onUnauthenticated: () => undefined })).toThrow(/client's own code/);
+    expect(() => createApi<paths>({ document: listing, validators, baseUrl: "/", onUnauthenticated: () => undefined })).toThrow(/client's own code/);
+  });
+});
+
+describe("validators", () => {
+  it("run no eval: they are compiled at build time", () => {
+    expect(compileValidators(document)).not.toMatch(/new Function|\beval\(/);
+  });
+
+  it("of another version of the document are refused at createApi", () => {
+    const { "GET /notes/{id} 200": _, ...short } = validators;
+    expect(() => createApi<paths>({ document, validators: short, baseUrl: "/", onUnauthenticated: () => undefined })).toThrow(/GET \/notes\/\{id\} 200/);
   });
 });
 

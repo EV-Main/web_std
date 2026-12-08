@@ -3,7 +3,9 @@ import { defineConfig, type Options } from 'tsup';
 // Two passes sharing `dist/`, run one after the other (`TSUP_ONLY`): the React entry carries
 // `"use client"`, the core must not, and two parallel `dts` passes race on one `dist/`.
 const core: Options = {
-  entry: { index: 'src/index.ts' },
+  entry: { index: 'src/index.ts', compile: 'src/compile.ts', runtime: 'src/runtime.ts' },
+  // a consumer's bundle takes the helpers as these files export them, whatever its CommonJS interop
+  noExternal: [/^ajv\/dist\/runtime\//, 'fast-deep-equal'],
   format: ['esm'],
   dts: true,
   clean: true,

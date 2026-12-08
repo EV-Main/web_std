@@ -7,6 +7,9 @@ import { type SocketEvents, hostLive } from "../src/live";
 import { useResource } from "../src/react/index";
 import document from "./fixtures/notes.json";
 import type { paths } from "./fixtures/notes";
+import { validatorsOf } from "./validators";
+
+const validators = await validatorsOf(document, "notes-react");
 
 // What each note's answer says it read.
 const READS: Record<string, string> = { "1": "notes.notes", "2": "notes.tags", "3": "" };
@@ -19,6 +22,7 @@ describe("useResource", () => {
     const reads: string[] = [];
     const api = createApi<paths>({
       document,
+      validators,
       baseUrl: "http://service.test",
       onUnauthenticated: () => undefined,
       fetch: async (input) => {

@@ -1,13 +1,18 @@
-import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
 import createClient, { createFinalURL, createQuerySerializer, defaultPathSerializer } from "openapi-fetch";
+import { answerKey, answers } from "./answers";
 import type { Api, Network } from "./types";
 
 export type { Api, Failure, Network } from "./types";
 export { backoffDelay } from "./live";
 
+/** One answer's schema, compiled: `compileValidators` (`@evinvest/api/compile`) writes them. */
+export type Validate = ((data: unknown) => boolean) & { errors?: readonly { instancePath: string; message?: string }[] | null };
+
 interface ApiOptions<Hop extends string> {
   /** The service's OpenAPI document, the one `Paths` is generated from. */
   document: object;
+  /** `compileValidators(document)`'s `validators`, every answer the document describes checked with them. */
+  validators: Record<string, Validate>;
   /** Where the document's paths are mounted (`/api/v1`); relative to the page when not absolute. */
   baseUrl: string;
   /** A 401: the session is gone. */
@@ -60,8 +65,10 @@ export function createApi<Paths extends {}, Hop extends string = never>(options:
     for (const [code, status] of Object.entries(op["x-errors"]))
       if (hop[code] !== undefined && hop[code] !== status) throw new Error(`api: ${at} refuses ${code} with ${status}, the hop in front with ${hop[code]}`);
   // A cast would only promise the shape: every answer is checked against the same document the types come from.
-  const ajv = new Ajv2020({ strict: false, validateFormats: false, validateSchema: false });
-  ajv.addSchema(options.document, "api");
+  const described = answers(options.document).map(([m, p, s]) => answerKey(m, p, s));
+  const compiled = Object.keys(options.validators);
+  const stale = [...described.filter((k) => !(k in options.validators)), ...compiled.filter((k) => !described.includes(k))];
+  if (stale.length > 0) throw new Error(`api: the validators are not this document's (compile them again): ${stale.join(", ")}`);
   const fetchFn = options.fetch ?? ((input, init) => fetch(input, init));
 
   const operation = (method: string, path: string): Operation => {
@@ -70,20 +77,14 @@ export function createApi<Paths extends {}, Hop extends string = never>(options:
     return op;
   };
 
-  const schema = (method: string, path: string, status: string): ValidateFunction | null => {
-    if (!operation(method, path).responses[status]?.content?.["application/json"]) return null;
-    const pointer = ["paths", path, method.toLowerCase(), "responses", status, "content", "application/json", "schema"]
-      .map((p) => encodeURIComponent(p.replaceAll("~", "~0").replaceAll("/", "~1")))
-      .join("/");
-    const validate = ajv.getSchema(`api#/${pointer}`);
-    if (!validate) throw new Error(`api: ${method} ${path} ${status}: the document's schema does not compile`);
-    return validate;
-  };
-
   const validated = (method: string, path: string, status: string, body: unknown, what: string) => {
-    const validate = schema(method, path, status);
+    operation(method, path);
+    const validate = options.validators[answerKey(method, path, status)];
     if (!validate) throw new Error(`api: ${method} ${path} answered ${what} the document does not describe`);
-    if (!validate(body)) throw new Error(`api: ${method} ${path} ${status}: ${ajv.errorsText(validate.errors)}`);
+    if (!validate(body)) {
+      const why = (validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message ?? "is off its schema"}`).join(", ");
+      throw new Error(`api: ${method} ${path} ${status}: ${why}`);
+    }
   };
 
   /** Throws on anything the document does not allow; `Unreachable` when the service did not answer. */

@@ -7,7 +7,7 @@ import type { components, paths } from "../fixtures/conductor/schema";
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const is = <T extends true>(t: T) => t;
 
-const api = createApi<paths>({ document: openapi, baseUrl: "/api/v1", onUnauthenticated: () => undefined });
+const api = createApi<paths>({ document: openapi, validators: {}, baseUrl: "/api/v1", onUnauthenticated: () => undefined });
 
 export function Screen() {
   const gmails = useResource(api, "/gmails");

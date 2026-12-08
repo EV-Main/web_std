@@ -10,9 +10,11 @@ import { createApi } from "@evinvest/api";
 import { useLiveSocket, useResource } from "@evinvest/api/react";
 import openapi from "./openapi.json";
 import type { paths } from "./schema";
+import { validators } from "./validators";   // compileValidators(openapi), written at build time
 
 export const api = createApi<paths>({
   document: openapi,
+  validators,
   baseUrl: "/api/v1",
   headers: (method) => (method === "GET" ? {} : { "x-sa-csrf": csrf() }),
   onUnauthenticated: goToSignIn,
@@ -29,7 +31,7 @@ useLiveSocket(api.url("/live"), { onUnauthenticated, onForbidden });   // the ho
 ## What the document decides
 
 ```text
-answer 2xx        checked against the operation's JSON schema (ajv)    off it: throws
+answer 2xx        checked against the operation's JSON schema            off it: throws
 refusal           {code, error} checked against its schema; code ∈ x-errors, status = x-errors[code]
                   ─▶ { error } keyed by code; anything else throws; a 401 also calls onUnauthenticated
 hop refusal       a code the host's hop in front answers itself (createApi's `hop`, {code: status}), at its status
@@ -39,6 +41,12 @@ upload(m, p, …)   XHR for its progress; content type the operation's one, or t
 mayCall(m, p, ps) the operation's x-permission is among the caller's permissions (the service's /me, a host's); none named: true
 GET x-sa-reads    the tables the answer read (<service>.<table>); every GET answer carries it
 ```
+
+The checks are compiled where the document is generated, never in the page, which then needs no
+`eval` (a strict `script-src`): `compileValidators(document, schemas?)` (`@evinvest/api/compile`,
+Node) writes a module whose `validators` `createApi` takes, and one export per named schema (a frame
+that is no operation's answer). It imports `@evinvest/api/runtime`. Validators of another version of
+the document throw at `createApi`.
 
 A thrown error is a broken contract between the document and the service, never a failure a screen
 handles; `useResource` throws it in render, for the nearest error boundary.
