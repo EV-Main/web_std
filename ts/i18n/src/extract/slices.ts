@@ -468,7 +468,7 @@ export function runSlices(argv: readonly string[]): void {
   });
   if (errors.length > 0) {
     console.error(`${errors.length} thing${errors.length === 1 ? "" : "s"} the slice generator cannot account for:\n`);
-    for (const error of errors) console.error(`  ${error}`);
+    for (const error of errors) console.error(`${error.replace(/^/gm, "  ")}\n`);
     console.error("\nA slice that misses a key renders English to a reader of another language, so these are fatal.");
     process.exit(1);
   }

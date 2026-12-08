@@ -290,10 +290,9 @@ function read<S extends string = never>(
   if (errors.length === 0) return { messages, entries, on };
 
   console.error(`${errors.length} t() call site${errors.length === 1 ? "" : "s"} the extractor cannot read:\n`);
-  for (const error of errors) console.error(`  ${error}`);
+  for (const error of errors) console.error(`${error.replace(/^/gm, "  ")}\n`);
   console.error(
-    "\nEvery t() takes a key off a scope(\"<literal>\") and a literal English string." +
-      " Data-picked copy is a closed table: { draft: t => t(state.draft, \"Draft\"), … }.",
+    "Every t() takes a key off a scope(\"<literal>\") and a literal English string.",
   );
   process.exit(1);
 }

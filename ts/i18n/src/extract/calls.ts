@@ -52,6 +52,47 @@ export const parse = (path: string, text: string): ts.SourceFile =>
 export const where = (path: string, source: ts.SourceFile, node: ts.Node): string =>
   `${path}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`;
 
+/** The line `node` starts on, with `node` underlined and labelled, cut to the span's neighbourhood. */
+function frame(source: ts.SourceFile, node: ts.Node, label: string): string {
+  const start = node.getStart(source);
+  const { line, character } = source.getLineAndCharacterOfPosition(start);
+  const text = (source.text.split("\n")[line] ?? "").replace(/\t/g, " ").trimEnd(); // a tab as one column keeps the underline aligned
+  const width = Math.max(1, Math.min(node.getEnd() - start, text.length - character));
+  const from = Math.max(0, character - 40);
+  const to = Math.min(text.length, character + width + 40);
+  const shown = `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
+  const column = character - from + (from > 0 ? 1 : 0);
+  const n = String(line + 1);
+  const gutter = " ".repeat(n.length);
+  return [`${gutter} │`, `${n} │ ${shown}`, `${gutter} │ ${" ".repeat(column)}${"━".repeat(width)} ${label}`].join("\n");
+}
+
+/** The fix for copy picked by data, spelt with the call site's own key and index. */
+function closedTable(source: ts.SourceFile, picked: ts.ElementAccessExpression): string {
+  const base = picked.expression.getText(source);
+  const index = picked.argumentExpression.getText(source);
+  const type = /^[\w$]+(\.[\w$]+)*$/.test(index) ? `typeof ${index}` : "<its values>";
+  return [
+    `help: which keys ${index} picks, and their English, are only known at runtime; the extractor reads the code.`,
+    "      Write each value's English once, in a closed table, and index the table instead:",
+    "",
+    "        const COPY = {",
+    `          <value>: t => t(${base}.<value>, "<English>"),`,
+    "          …",
+    `        } satisfies Record<${type}, (t: Translate) => string>;`,
+    "",
+    `        COPY[${index}](t)`,
+  ].join("\n");
+}
+
+/** The element access a key expression reads through, if it does. */
+function computed(node: ts.Expression): ts.ElementAccessExpression | null {
+  for (let at: ts.Expression = node; ; at = at.expression) {
+    if (ts.isElementAccessExpression(at)) return at;
+    if (!(ts.isPropertyAccessExpression(at) || ts.isParenthesizedExpression(at) || ts.isNonNullExpression(at))) return null;
+  }
+}
+
 /** A string literal or a backtick string with no `${}` in it. */
 export function literal(node: ts.Node): string | null {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
@@ -252,8 +293,12 @@ export function callsIn(path: string, keys: Keys): Extraction {
       const at = where(path, source, node);
       const key = keyArg === undefined ? { refused: "is missing" } : keys.keyOf(path, keyArg);
       const en = enArg === undefined ? null : literal(enArg);
-      if ("refused" in key) errors.push(`${at}: t() key ${key.refused}`);
-      else if (en === null) errors.push(`${at}: t(${key.key}, …) has no literal English second argument`);
+      if ("refused" in key) {
+        const picked = keyArg === undefined ? null : computed(keyArg);
+        const shown = picked === null ? frame(source, keyArg ?? node, "") : `${frame(source, picked, "picked by data")}\n${closedTable(source, picked)}`;
+        errors.push(`${at}: t() key ${key.refused}\n${shown}`);
+      } else if (en === null)
+        errors.push(`${at}: t(${key.key}, …) has no literal English second argument\n${frame(source, enArg ?? node, enArg === undefined ? "English goes here" : "not a literal")}`);
       else entries.push({ key: key.key, en, where: at });
     }
     ts.forEachChild(node, visit);

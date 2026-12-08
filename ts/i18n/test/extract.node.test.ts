@@ -60,13 +60,12 @@ describe("a key is read back to its scope", () => {
   });
 
   it("refuses what is not a static member chain", () => {
-    expect(
-      check({
+    const errors = check({
         "x.ts":
           `${SCOPE}const s = scope("s");\nlet loose = s.a;\nconst pick = "a";\n` +
           't(s[pick], "A");\nt(loose, "B");\nt("s.c", "C");\nconst f = (k) => t(k, "D");\nt(scope(pick), "E");\nt(missing.x, "F");\n',
-      }),
-    ).toEqual([
+    }) as string[];
+    expect(errors.map(e => e.split("\n")[0])).toEqual([
       "x.ts:5: t() key uses computed access; a key is a member chain — use a closed table",
       "x.ts:6: t() key reads loose, which is not a const",
       'x.ts:7: t() key is a string; a key is a member chain off scope("…")',
@@ -74,6 +73,8 @@ describe("a key is read back to its scope", () => {
       "x.ts:9: t() key calls scope() without one literal identifier",
       "x.ts:10: t() key reads missing, which is not declared in x.ts",
     ]);
+    expect(errors[0]).toContain('5 │ t(s[pick], "A");\n  │   ━━━━━━━ picked by data\nhelp:');
+    expect(errors[0]).toContain("} satisfies Record<typeof pick, (t: Translate) => string>;\n\n        COPY[pick](t)");
   });
 });
 

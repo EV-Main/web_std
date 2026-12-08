@@ -169,7 +169,7 @@ describe("collect", () => {
     // Which of the two sites is "first" follows directory order, which the
     // filesystem decides; the message names both either way.
     expect(errors).toHaveLength(2);
-    expect(errors).toContain(`scripts/bad.ts:4: t() key ${COMPUTED}`);
+    expect(errors.map(e => e.split("\n")[0])).toContain(`scripts/bad.ts:4: t() key ${COMPUTED}`);
     expect(errors).toContainEqual(expect.stringMatching(/"nav\.home" is also defined at .* with different English/));
     expect(errors.join("\n")).toMatch(/shell\/nav\.tsx:10[\s\S]*scripts\/bad\.ts:5|scripts\/bad\.ts:5[\s\S]*shell\/nav\.tsx:10/);
   });
@@ -323,7 +323,7 @@ describe("messageSlices on a file no entry reaches", () => {
 
     const { errors } = messageSlices({ root, tables: [TIPS] });
 
-    expect(errors).toEqual([`${UNREACHED}:4: t() key ${COMPUTED}`]);
+    expect(errors.map(e => e.split("\n")[0])).toEqual([`${UNREACHED}:4: t() key ${COMPUTED}`]);
   });
 
   it("still reports a key it defines with different English", () => {
