@@ -2709,7 +2709,7 @@ export interface components {
          *     - `conductor`: At the buy, before Google is asked.
          *     - `review_archive`: After the fact, through its charge feed.
          *     - `browsers`: sa_browsers' runner: nobody is charged.
-         *     - `placement`: gmaps_optimal_placement's studies: a pull's searches charged at the conductor's forward.
+         *     - `placement`: gmaps_scan's studies: a pull's searches charged at the conductor's forward.
          * @enum {string}
          */
         Scope: "conductor" | "review_archive" | "browsers" | "placement";

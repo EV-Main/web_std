@@ -8129,7 +8129,7 @@
         ]
       },
       "Scope": {
-        "description": "Where it happens: who counts it, and charges for it if it is sold.\n\n- `conductor`: At the buy, before Google is asked.\n- `review_archive`: After the fact, through its charge feed.\n- `browsers`: sa_browsers' runner: nobody is charged.\n- `placement`: gmaps_optimal_placement's studies: a pull's searches charged at the conductor's forward.",
+        "description": "Where it happens: who counts it, and charges for it if it is sold.\n\n- `conductor`: At the buy, before Google is asked.\n- `review_archive`: After the fact, through its charge feed.\n- `browsers`: sa_browsers' runner: nobody is charged.\n- `placement`: gmaps_scan's studies: a pull's searches charged at the conductor's forward.",
         "type": "string",
         "enum": [
           "conductor",
