@@ -708,6 +708,8 @@ export type { HotbarAction, HotbarLabels, HotbarProps } from "./components/shell
 export { FloatingPanel } from "./components/shell/floating-panel";
 export type { FloatingPanelHandle, FloatingPanelProps, PanelSize, Placement } from "./components/shell/floating-panel";
 export { KeymapProvider, useBinding, useKeymap } from "./components/shell/keymap";
+export { FindField, FindProvider, useSection } from "./components/shell/find";
+export type { FindLabels, FindProviderProps, FindRow, FindSection } from "./components/shell/find";
 export type { ElementScope, KeyBinding, KeymapProviderProps, Leaf, PageKeymap, Where } from "./components/shell/keymap";
 export { UndoProvider, useUndo } from "./components/shell/undo";
 export type { UndoEntry, UndoLabels } from "./components/shell/undo";

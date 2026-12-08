@@ -25,6 +25,7 @@ import MenuRecipesPage from "../pages/composed/MenuRecipesPage";
 import PopoverFormPage from "../pages/composed/PopoverFormPage";
 import SettingsPartsPage from "../pages/composed/SettingsPartsPage";
 import SmartHeaderPage from "../pages/composed/SmartHeaderPage";
+import FindPage from "../pages/composed/FindPage";
 import HotbarPage from "../pages/composed/HotbarPage";
 import AccountModalScreen from "../pages/screens/AccountModalScreen";
 import AiChatScreen from "../pages/screens/AiChatScreen";
@@ -95,6 +96,7 @@ export const ENTRIES: readonly Entry[] = [
   { tier: "composed", id: "menu-recipes", title: "Menu recipes", Page: MenuRecipesPage },
   { tier: "composed", id: "smart-header", title: "Smart header", Page: SmartHeaderPage },
   { tier: "composed", id: "hotbar", title: "Hotbar", Page: HotbarPage },
+  { tier: "composed", id: "find", title: "Find", Page: FindPage },
   { tier: "composed", id: "asides", title: "Asides", Page: AsidesPage },
   { tier: "composed", id: "chat-parts", title: "Chat parts", Page: ChatPartsPage },
   { tier: "screens", id: "settings", title: "Settings", Page: SettingsScreen },

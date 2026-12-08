@@ -493,6 +493,18 @@ export function Nav() {
   (`ev-hotbar`). `pressed` is a toggle the app owns. Under a 64rem strip (a
   container query, not the viewport) it is a sideways-scrolling chip row with
   no status. A `takeover` tints the strip and replaces the actions until cleared.
+- **`FindProvider`** `{ on, labels }`, under `KeymapProvider`, with
+  **`useSection(section, rows)`** and **`FindField`** — the page's search. A
+  section `{ id, title, prefix, verb }` is its owner's, declared once; its rows
+  `{ id, title, subtitle?, keywords?, icon?, binding?, disabled?, run }` come in
+  the owner's order, which breaks ties among equal matches. Every key bound now
+  is found too: a scope of the keymap is a section (its chords the prefix), keys
+  under none are `Actions` (`>`). A row naming a `binding` takes that key's
+  row in, with its keycaps. Typing the prefix narrows to one section; the best
+  matches across sections lead (Tab jumps between them and the sections), one
+  ↑↓ list runs through all, ↵ runs the row, a `disabled` row's reason takes
+  the verb's place in the footer. Folds, use counts and recent searches are kept
+  in `localStorage` (`ev-find`). `on` binds it under the leader.
 - **`AccountMenu`** `{ account: { name?, email }, manageHref?, switchHref,
   groups?: NavGroup[], onSignOut, linkComponent?, labels: { trigger, manage,
   switchAccount, signOut } }` — an initials avatar opening the menu.
@@ -765,9 +777,9 @@ the cell says so.
   / `Forbidden` / `ServerError` presets (404 / 403 / 500). The kit ships no
   artwork: `Logo` masks whatever `--brand-mark` / `--brand-aspect` the consumer
   declares beside the palette, and the status pages use it for their mark.
-- **App shell — TS-only (10):** app-shell, shell-nav, bottom-tab-bar,
+- **App shell — TS-only (11):** app-shell, shell-nav, bottom-tab-bar,
   nav-badge (`NavBadge` / `NavDot`), account-menu, mobile-app-bar, page-frame
-  (`PageFrame` / `PageHeading`), section-nav, resource-error, settled — see
+  (`PageFrame` / `PageHeading`), section-nav, resource-error, settled, find — see
   [App shell](#app-shell). `TopBar`, `SystemBanner` and `SectionLabel` have
   Dioxus twins (next item).
 - **Composed parts — Rust and TS:** the class strings live once in

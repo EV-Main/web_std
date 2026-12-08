@@ -51,9 +51,16 @@ export interface PageKeymap {
   run: (id: string) => void;
 }
 
+/** Where a bound leaf sits: the labels and keys of the scopes under the leader that hold it. */
+export interface Scoped {
+  labels: readonly string[];
+  keys: readonly string[];
+}
+
 interface Registry {
   add: (where: Where, latest: () => KeyBinding) => () => void;
   keymap: PageKeymap;
+  scopes: ReadonlyMap<string, Scoped>;
 }
 
 const RegistryContext = React.createContext<Registry | null>(null);
@@ -226,7 +233,21 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
     [fresh],
   );
   const bound = React.useMemo(() => new Map(built.trie.help().map(row => [row.id, row])), [built]);
-  const registry = React.useMemo(() => ({ add, keymap: { bound, run } }), [add, bound, run]);
+  const scopes = React.useMemo(() => {
+    const out = new Map<string, Scoped>();
+    const walk = (bs: readonly Binding<Bound>[], at: Scoped) => {
+      for (const b of bs) {
+        if ("run" in b) out.set(b.id, at);
+        else walk(b.children, { labels: [...at.labels, b.label], keys: [...at.keys, "key" in b.on ? b.on.key : b.on.other.key] });
+      }
+    };
+    const [leader, ...root] = keymap.root;
+    if (leader === undefined || "run" in leader) throw new Error("the leader is the keymap's first root binding");
+    walk(leader.children, { labels: [], keys: [] });
+    walk(root, { labels: [], keys: [] });
+    return out;
+  }, [keymap]);
+  const registry = React.useMemo(() => ({ add, keymap: { bound, run }, scopes }), [add, bound, run, scopes]);
   return (
     <RegistryContext.Provider value={registry}>
       {children}
@@ -245,6 +266,11 @@ export function useBinding(binding: KeyBinding, where: Where = "leader"): void {
   });
   const shape = shapeOf(binding);
   React.useEffect(() => add(where, () => latest.current), [add, where, shape]);
+}
+
+/** Each bound leaf's scopes, by id: `Find` makes a section of each. */
+export function useScopes(): ReadonlyMap<string, Scoped> {
+  return useRegistry("useScopes").scopes;
 }
 
 /** The page's keymap, for whatever reaches it without keys: a control showing its keycaps, an agent. */
