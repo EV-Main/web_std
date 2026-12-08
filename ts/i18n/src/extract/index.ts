@@ -375,7 +375,10 @@ export function runCheck(
   console.log(report);
 }
 
-/** The ask for one root scope's untranslated strings; the answer comes back between the last `<json>` tags. */
+/** Strings asked of the model at once: a small local one loses the thread, and loops, past a few dozen. */
+const AT_ONCE = 30;
+
+/** The ask for one root scope's untranslated strings. */
 function prompt(locale: string, strings: Messages): string {
   const language = new Intl.DisplayNames(["en"], { type: "language" }).of(locale);
   const plural = new Intl.PluralRules(locale).resolvedOptions().pluralCategories.join(", ");
@@ -383,28 +386,36 @@ function prompt(locale: string, strings: Messages): string {
     `Translate these UI strings of a web app from English to ${language}. Each key is where its string sits in the app. ` +
     `Keep every {placeholder} as it is. Keep ICU syntax ({n, plural, …}, {x, select, …}) with its argument names, ` +
     `and give a plural every category ${language} needs: ${plural}. ` +
-    `Reply with one JSON object of the same keys and the translated strings, between <json> and </json>, and nothing else.\n\n` +
-    `<json>${JSON.stringify(strings)}</json>`
+    `Reply with one JSON object of the same keys and the translated strings, and nothing else.\n\n` +
+    JSON.stringify(strings)
   );
 }
 
-/** `ask_llm`'s answer: it logs to stdout too, its own debug echo of the reply first, so the last tags are the reply. */
-function answerOf(stdout: string, asked: Messages): Record<string, string> {
-  const open = stdout.lastIndexOf("<json>");
-  const close = stdout.lastIndexOf("</json>");
-  if (open === -1 || close < open) throw new Error(`ask_llm answered without <json> tags:\n${stdout.slice(-2000)}`);
-  const answer: unknown = JSON.parse(stdout.slice(open + "<json>".length, close));
+/**
+ * The JSON object in `ask_llm`'s reply, whatever a model wraps it in (a fence, tags, a sentence). One not in the
+ * asked shape is refused, as the policy refuses a bad translation: the model's failure, not the run's.
+ */
+function answerOf(reply: string, asked: Messages): { answer: Record<string, string> } | { refused: string } {
+  const open = reply.indexOf("{");
+  const close = reply.lastIndexOf("}");
+  if (open === -1 || close < open) return { refused: `answered no JSON object: ${JSON.stringify(reply.trim().slice(-300))}` };
+  let answer: unknown;
+  try {
+    answer = JSON.parse(reply.slice(open, close + 1));
+  } catch (e) {
+    return { refused: `answered what is not JSON (${(e as Error).message})` };
+  }
   const keys = (o: object) => Object.keys(o).sort().join("\n");
   if (typeof answer !== "object" || answer === null || keys(answer) !== keys(asked))
-    throw new Error(`ask_llm answered other keys than were asked:\n${JSON.stringify(answer)}`);
+    return { refused: `answered other keys than were asked: ${JSON.stringify(answer)}` };
   for (const [key, value] of Object.entries(answer))
-    if (typeof value !== "string") throw new Error(`ask_llm answered ${key} with ${JSON.stringify(value)}`);
-  return answer as Record<string, string>;
+    if (typeof value !== "string") return { refused: `answered ${key} with ${JSON.stringify(value)}` };
+  return { answer: answer as Record<string, string> };
 }
 
 /**
  * `evinvest-i18n-translate` — every key no valid entry translates, asked of `ask_llm -m translate`
- * one root scope at a time and written to `common.auto.json`. An answer the policy refuses
+ * one root scope at a time, at most {@link AT_ONCE} strings a request, and written to `common.auto.json`. An answer the policy refuses
  * (a placeholder lost, a plural short of a category) is printed and not written.
  */
 export function runTranslate(
@@ -432,16 +443,24 @@ export function runTranslate(
       const root = key.split(".")[0] as string;
       scopes.set(root, [...(scopes.get(root) ?? []), key]);
     }
-    for (const [root, keys] of scopes) {
+    for (const [root, all] of scopes) for (let at = 0; at < all.length; at += AT_ONCE) {
+      const keys = all.slice(at, at + AT_ONCE);
+      const part = all.length > AT_ONCE ? `${root} ${at / AT_ONCE + 1}/${Math.ceil(all.length / AT_ONCE)}` : root;
       const asked: Messages = Object.fromEntries(keys.map(key => [key, en[key] as string]));
       const stdout = execFileSync("ask_llm", ["-m", "translate", prompt(locale, asked)], { encoding: "utf8", maxBuffer: 1 << 26 });
-      const answer = answerOf(stdout, asked);
+      const answered = answerOf(stdout, asked);
+      if ("refused" in answered) {
+        console.error(`${locale}: ${part} — ask_llm ${answered.refused}; not written`);
+        console.log(`${locale}: ${part} — 0 of ${keys.length} translated`);
+        continue;
+      }
+      const { answer } = answered;
       const fresh = Object.fromEntries(keys.map(key => [key, { en: en[key] as string, t: answer[key] as string }]));
       const { rejected } = resolveCatalogue(locale, asked, fresh, {});
       for (const r of rejected) console.error(`${locale}/${r.key}: ${r.reason} — ${r.detail}; not written`);
       const refused = new Set(rejected.map(r => r.key));
       for (const key of keys) if (!refused.has(key)) auto[key] = fresh[key] as TranslatedEntry;
-      console.log(`${locale}: ${root} — ${keys.length - refused.size} of ${keys.length} translated`);
+      console.log(`${locale}: ${part} — ${keys.length - refused.size} of ${keys.length} translated`);
     }
     writeFileSync(path, serialise(Object.fromEntries(Object.entries(auto).sort(([a], [b]) => (a < b ? -1 : 1)))));
   }

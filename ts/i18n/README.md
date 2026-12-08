@@ -556,7 +556,7 @@ resolved, `--tsconfig` to pick one) — or whose English is not a literal.
 Computed access (`state[s]`) is refused.
 
 `evinvest-i18n-translate` (same arguments) asks `ask_llm -m translate` for every
-untranslated key, one root scope per request, and writes the answers the policy
+untranslated key, one root scope per request (at most 30 strings each), and writes the answers the policy
 accepts to `common.auto.json`; a refused one is printed and stays untranslated.
 An override in `common.json` wins over anything it writes.
 

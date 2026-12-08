@@ -172,12 +172,12 @@ describe("runCheck", () => {
 
 describe("runTranslate", () => {
   it("asks one root scope at a time, writes what the policy accepts, and leaves the rest untranslated", () => {
-    // as the real one prints: its logs, its debug echo of the reply, then the reply
+    // replies as models do: in a fence, bare, or with no JSON at all
     const fake = `#!/bin/sh
-echo '  2026-01-01T00:00:00Z DEBUG ask_llm: value: {"content": "<json>{\\"x\\": 1}</json>"}'
 case "$3" in
-  *shell.signOut*) echo '<json>{"shell.signOut": "Выйти", "shell.hi": "Привет, {name}"}</json>' ;;
-  *cart.items*) echo '<json>{"cart.items": "{n, plural, one {# товар} other {# товаров}}"}</json>' ;;
+  *shell.signOut*) printf '%s\n' '\`\`\`json' '{"shell.signOut": "Выйти", "shell.hi": "Привет, {name}"}' '\`\`\`' ;;
+  *cart.items*) echo '{"cart.items": "{n, plural, one {# товар} other {# товаров}}"}' ;;
+  *menu.open*) echo 'I cannot translate that.' ;;
 esac
 `;
     write({
@@ -185,7 +185,7 @@ esac
       "app.ts":
         `${SCOPE}const shell = scope("shell");\nconst cart = scope("cart");\n` +
         't(shell.signOut, "Sign out");\nt(shell.hi, "Hi, {name}");\nt(shell.done, "Done");\n' +
-        't(cart.items, "{n, plural, one {# item} other {# items}}");\n',
+        't(cart.items, "{n, plural, one {# item} other {# items}}");\nconst menu = scope("menu");\nt(menu.open, "Open");\n',
       "messages/en/common.json": {},
       "messages/ru/common.auto.json": { "shell.done": { en: "Done", t: "Готово" } },
       "messages/ru/common.json": {},
@@ -202,7 +202,8 @@ esac
       "shell.hi": { en: "Hi, {name}", t: "Привет, {name}" },
       "shell.signOut": { en: "Sign out", t: "Выйти" },
     });
-    expect(log.mock.calls.map(c => c[0])).toEqual(["ru: cart — 0 of 1 translated", "ru: shell — 2 of 2 translated"]);
+    expect(log.mock.calls.map(c => c[0]).sort()).toEqual(["ru: cart — 0 of 1 translated", "ru: menu — 0 of 1 translated", "ru: shell — 2 of 2 translated"]);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/^ru: menu — ask_llm answered .*; not written$/));
     expect(error).toHaveBeenCalledWith("ru/cart.items: plural-category-missing — {n} needs few, many in ru; not written");
   });
 });
