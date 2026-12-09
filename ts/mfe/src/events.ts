@@ -39,8 +39,8 @@ export const SIGNOUT_EVENT = 'signout';
 /**
  * The element contributes a binding to the page's keymap. The host places it under a scope it
  * assigns to the element (the element never claims a root chord, and two elements never
- * collide) and names each leaf `<tag>/<id>`; it is bound while the element is connected, until
- * `signal` aborts.
+ * collide), or with `within` in the layer of an element inside it, and names each leaf
+ * `<tag>/<id>`; it is bound while the element is connected, until `signal` aborts.
  */
 export const KEYMAP_EVENT = 'ev:keymap';
 /** The element made a change it can take back: an entry for the page's one undo history. */
@@ -63,6 +63,8 @@ export type ElementBinding = Binding<ElementLeaf>;
 export interface KeymapDetail {
   binding: ElementBinding;
   signal: AbortSignal;
+  /** The element, inside the dispatching one, whose layer holds the binding while a keydown's target is inside it; none: the element's scope. */
+  within?: Element;
 }
 
 /**
@@ -112,9 +114,9 @@ export function dispatchSignOut(source: EventTarget): void {
   source.dispatchEvent(new CustomEvent<null>(SIGNOUT_EVENT, { ...BASE, detail: null }));
 }
 
-/** Producer side: contribute `binding` to the host's keymap from `source`, until `signal` aborts. */
-export function dispatchKeymap(source: EventTarget, binding: ElementBinding, signal: AbortSignal): void {
-  source.dispatchEvent(new CustomEvent<KeymapDetail>(KEYMAP_EVENT, { ...BASE, detail: { binding, signal } }));
+/** Producer side: contribute `binding` to the host's keymap from `source`, until `signal` aborts; `within`: in that element's layer. */
+export function dispatchKeymap(source: EventTarget, binding: ElementBinding, signal: AbortSignal, within?: Element): void {
+  source.dispatchEvent(new CustomEvent<KeymapDetail>(KEYMAP_EVENT, { ...BASE, detail: within === undefined ? { binding, signal } : { binding, signal, within } }));
 }
 
 /** Producer side: hand the host's undo history an entry for a change just made. */
@@ -166,7 +168,14 @@ export function keymapDetail(event: Event): KeymapDetail {
   const { detail, who } = detailOf(event);
   const signal: unknown = Reflect.get(detail, 'signal');
   if (!(signal instanceof AbortSignal)) throw new Error(`${who}: signal is an AbortSignal`);
-  return { binding: bindingOf(Reflect.get(detail, 'binding'), who), signal };
+  const binding = bindingOf(Reflect.get(detail, 'binding'), who);
+  const within: unknown = Reflect.get(detail, 'within');
+  if (within === undefined) return { binding, signal };
+  // `nodeType`, not `instanceof`: an element of a same-origin frame is of another realm.
+  const target = event.target as Partial<Node> | null;
+  if (typeof within !== 'object' || within === null || Reflect.get(within, 'nodeType') !== 1 || typeof target?.contains !== 'function' || !target.contains(within as Node))
+    throw new Error(`${who}: within is an element inside it`);
+  return { binding, signal, within: within as Element };
 }
 
 /** Host side: the entry an {@link UNDO_EVENT} carries, read as untrusted. Throws on a malformed one. */

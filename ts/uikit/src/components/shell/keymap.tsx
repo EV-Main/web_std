@@ -15,8 +15,8 @@ export interface Leaf {
 
 export type KeyBinding = Binding<Leaf>;
 
-/** Under the leader, or claimed globally without it. */
-export type Where = "leader" | "root";
+/** Under the leader, claimed globally without it, or in the layer of an element, holding while a keydown's target is inside it. */
+export type Where = "leader" | "root" | React.RefObject<Element | null>;
 
 interface Registration {
   key: number;
@@ -34,6 +34,7 @@ interface Contribution {
   key: number;
   element: Element;
   binding: ElementBinding;
+  within: Element | undefined;
 }
 
 // An element's leaf is bound while the element is connected: a Dioxus one keeps running detached.
@@ -42,6 +43,21 @@ type Bound = Leaf & { from?: Element };
 interface Built {
   trie: Trie<Bound>;
   connected: ReadonlyMap<Element, boolean>;
+}
+
+/** Each of a keymap's `within` layers, by the element holding it now. */
+type Holders = readonly (() => Element | null)[];
+
+/** The layers holding `nodes` (innermost first), in their order. */
+const inside = (holders: Holders, nodes: readonly EventTarget[]): number[] => nodes.flatMap(n => holders.flatMap((h, i) => (h() === n ? [i] : [])));
+
+/** The focused element and its ancestry, through shadow roots. */
+function focused(): Node[] {
+  let at = document.activeElement;
+  while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
+  const out: Node[] = [];
+  for (let n: Node | null = at; n !== null; n = n.parentNode ?? (n as Partial<ShadowRoot>).host ?? null) out.push(n);
+  return out;
 }
 
 /** What is bound now, by leaf id (an element's as `<tag>/<id>`), and running one as its keys would. */
@@ -118,7 +134,8 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
   }, []);
 
   const platform = usePlatform();
-  const [help, setHelp] = React.useState(false);
+  /** The layers held where focus was as help opened; none while it is closed. */
+  const [help, setHelp] = React.useState<readonly number[]>();
   const [hint, setHint] = React.useState<Hint>();
   const title = labels.title ?? KEY_HELP_LABELS.title;
   const leaderShape = shapeOf(leader);
@@ -128,19 +145,19 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
   React.useEffect(() => {
     const scopes = JSON.parse(scopesShape) as Record<string, ElementScope>;
     const onKeymap = (e: Event) => {
-      const { binding, signal } = keymapDetail(e);
+      const { binding, signal, within } = keymapDetail(e);
       const element = e.composedPath().find((n): n is Element => (n as Partial<Element>).nodeType === 1 && Object.hasOwn(scopes, (n as Element).localName));
       if (element === undefined) throw new Error(`<${(e.target as Element).localName}> contributes keys, but its host assigns it no scope`);
       if (signal.aborted) return;
       const key = next.current++;
-      setContributions(cs => [...cs, { key, element, binding }]);
+      setContributions(cs => [...cs, { key, element, binding, within }]);
       signal.addEventListener("abort", () => setContributions(cs => cs.filter(c => c.key !== key)), { once: true });
     };
     window.addEventListener(KEYMAP_EVENT, onKeymap);
     return () => window.removeEventListener(KEYMAP_EVENT, onKeymap);
   }, [scopesShape]);
 
-  const keymap = React.useMemo((): Keymap<Bound> => {
+  const [keymap, holders] = React.useMemo((): [Keymap<Bound>, Holders] => {
     const from = (where: Where) => registrations.filter(r => r.where === where).map(r => live(r.latest(), r.latest, []));
     const scopes = JSON.parse(scopesShape) as Record<string, ElementScope>;
     const fromElement = (b: ElementBinding, element: Element): Binding<Bound> =>
@@ -148,15 +165,30 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
         ? { on: b.on, id: `${element.localName}/${b.id}`, run: { ...b.run, from: element } }
         : { on: b.on, label: b.label, children: b.children.map(c => fromElement(c, element)) };
     const byElement = new Map<Element, Binding<Bound>[]>();
-    for (const c of contributions) byElement.set(c.element, [...(byElement.get(c.element) ?? []), fromElement(c.binding, c.element)]);
+    const withinElement = new Map<Element, Binding<Bound>[]>();
+    for (const c of contributions) {
+      const into = c.within === undefined ? byElement : withinElement;
+      const at = c.within ?? c.element;
+      into.set(at, [...(into.get(at) ?? []), fromElement(c.binding, c.element)]);
+    }
     const hosted = [...byElement].map(([element, children]): Binding<Bound> => ({ ...scopes[element.localName]!, children }));
-    const keybinds: KeyBinding = { on: { key: "?" }, id: "key-help", run: { label: title, run: () => setHelp(true) } };
-    return { root: [{ on: JSON.parse(leaderShape) as Chord | Trigger, label: "leader", children: [...from("leader"), ...hosted, keybinds] }, ...from("root")] };
+    const refs = [...new Set(registrations.flatMap(r => (typeof r.where === "string" ? [] : [r.where])))];
+    const layers: [() => Element | null, Binding<Bound>[]][] = [
+      ...refs.map((ref): [() => Element | null, Binding<Bound>[]] => [() => ref.current, from(ref)]),
+      ...[...withinElement].map(([el, bs]): [() => Element | null, Binding<Bound>[]] => [() => el, bs]),
+    ];
+    // Read as help opens: the dialog takes focus, and with it whatever layers held it.
+    const keybinds: KeyBinding = { on: { key: "?" }, id: "key-help", run: { label: title, run: () => setHelp(inside(layers.map(([h]) => h), focused())) } };
+    return [
+      { root: [{ on: JSON.parse(leaderShape) as Chord | Trigger, label: "leader", children: [...from("leader"), ...hosted, keybinds] }, ...from("root")], within: layers.map(([, bs]) => bs) },
+      layers.map(([h]) => h),
+    ];
   }, [registrations, contributions, leaderShape, scopesShape, title]);
   const build = React.useCallback((): Built => {
     const connected = new Map(contributions.map(c => [c.element, c.element.isConnected]));
     return { trie: new Trie(keymap, platform, leaf => leaf.run !== null && (leaf.from === undefined || connected.get(leaf.from)!), leaf => leaf.label), connected };
   }, [keymap, platform, contributions]);
+  const layers = React.useRef(holders);
   const built = React.useMemo(build, [build]);
 
   const current = React.useRef(built);
@@ -164,8 +196,9 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
   React.useEffect(() => {
     current.current = built;
     rebuild.current = build;
+    layers.current = holders;
     setHint(undefined);
-  }, [built, build]);
+  }, [built, build, holders]);
   // Connecting or leaving fires nothing here, so a hosted element's keys are re-read before a sequence starts.
   const fresh = React.useCallback(() => {
     if (current.current.trie.hint() === undefined && [...current.current.connected].some(([el, was]) => el.isConnected !== was)) current.current = rebuild.current();
@@ -175,7 +208,7 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
   React.useEffect(() => {
     const step = (k: KeyInput, e: KeyboardEvent) => {
       const trie = fresh();
-      const step = trie.key(k);
+      const step = trie.key(k, inside(layers.current, e.composedPath()));
       if (step.kind === "pass") {
         if (step.cancelled) setHint(undefined);
         return;
@@ -226,13 +259,13 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
   const run = React.useCallback(
     (id: string) => {
       if (current.current.trie.cancel()) setHint(undefined);
-      const command = fresh().command(id);
+      const command = fresh().command(id, inside(layers.current, focused()));
       if (command === undefined) throw new Error(`no key runs "${id}" now`);
       command.run!();
     },
     [fresh],
   );
-  const bound = React.useMemo(() => new Map(built.trie.help().map(row => [row.id, row])), [built]);
+  const bound = React.useMemo(() => new Map(built.trie.help([]).map(row => [row.id, row])), [built]);
   const scopes = React.useMemo(() => {
     const out = new Map<string, Scoped>();
     const walk = (bs: readonly Binding<Bound>[], at: Scoped) => {
@@ -252,12 +285,14 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
     <RegistryContext.Provider value={registry}>
       {children}
       {hint && <KeyHint hint={hint} />}
-      <KeyHelp rows={help ? current.current.trie.help() : []} open={help} onOpenChange={setHelp} labels={{ title }} />
+      <KeyHelp rows={help ? current.current.trie.help(help) : []} open={help !== undefined} onOpenChange={open => {
+          if (!open) setHelp(undefined);
+        }} labels={{ title }} />
     </RegistryContext.Provider>
   );
 }
 
-/** Contribute `binding` to the page's keymap while the calling component is mounted. */
+/** Contribute `binding` to the page's keymap while the calling component is mounted. A leaf bound in a ref'd element's layer acts from an editable inside it on anything but a bare printable key. */
 export function useBinding(binding: KeyBinding, where: Where = "leader"): void {
   const { add } = useRegistry("useBinding");
   const latest = React.useRef(binding);

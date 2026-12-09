@@ -304,3 +304,44 @@ describe("KeymapProvider", () => {
     element.remove();
   });
 });
+
+describe("KeymapProvider layers", () => {
+  it("binds within a ref'd element: its Ctrl+B acts from a field inside it and shadows the root's, which holds outside it", () => {
+    const local = vi.fn();
+    const root = vi.fn();
+    const cut = vi.fn();
+    function Board() {
+      useBinding({ on: { key: "b", ctrl: true }, id: "board", run: { label: "Board", run: root } }, "root");
+      return null;
+    }
+    function Composer() {
+      const ref = React.useRef<HTMLDivElement>(null);
+      useBinding({ on: { key: "b", ctrl: true }, id: "bold", run: { label: "Bold", run: local } }, ref);
+      useBinding({ on: { key: "x" }, id: "cut", run: { label: "Cut", run: cut } }, ref);
+      return (
+        <div ref={ref}>
+          <textarea aria-label="inside" />
+          <button type="button">in</button>
+        </div>
+      );
+    }
+    render(
+      <KeymapProvider leader={{ key: "s", alt: true }}>
+        <Board />
+        <Composer />
+        <button type="button">outside</button>
+      </KeymapProvider>,
+    );
+    const field = screen.getByRole("textbox", { name: "inside" });
+    const outside = screen.getByRole("button", { name: "outside" });
+    expect(press({ key: "b", code: "KeyB", ctrlKey: true }, field).defaultPrevented).toBe(true);
+    expect([local.mock.calls.length, root.mock.calls.length]).toEqual([1, 0]);
+    expect(press({ key: "b", code: "KeyB", ctrlKey: true }, outside).defaultPrevented).toBe(true);
+    expect([local.mock.calls.length, root.mock.calls.length]).toEqual([1, 1]);
+    expect(press({ key: "x", code: "KeyX" }, field).defaultPrevented).toBe(false);
+    expect(press({ key: "x", code: "KeyX" }, outside).defaultPrevented).toBe(false);
+    expect(cut).not.toHaveBeenCalled();
+    expect(press({ key: "x", code: "KeyX" }, screen.getByRole("button", { name: "in" })).defaultPrevented).toBe(true);
+    expect(cut).toHaveBeenCalledTimes(1);
+  });
+});

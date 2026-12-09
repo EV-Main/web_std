@@ -7,6 +7,7 @@ interface Case {
   why: string;
   platform?: Platform;
   unavailable?: string[];
+  inside?: number[];
   keys: (string | Partial<KeyInput>)[];
   steps: string[];
   hint?: Hint | null;
@@ -14,13 +15,14 @@ interface Case {
 
 const F = JSON.parse(readFileSync(join(import.meta.dirname, '../../../tests/fixtures/keymap/keymap.json'), 'utf8')) as {
   keymap: Binding<string>[];
+  within: Binding<string>[][];
   cases: Case[];
-  help: { platform: Platform; unavailable: string[]; rows: [string, string, string][] }[];
-  invalid: { why: string; keymap: Binding<string>[]; panics: string }[];
+  help: { platform: Platform; unavailable: string[]; inside?: number[]; rows: [string, string, string][] }[];
+  invalid: { why: string; keymap: Binding<string>[]; within?: Binding<string>[][]; panics: string }[];
 };
 
-const trie = (keymap: Binding<string>[], platform: Platform = 'other', unavailable: string[] = []) =>
-  new Trie({ root: keymap }, platform, c => !unavailable.includes(c), c => c);
+const trie = (keymap: Binding<string>[], within: Binding<string>[][] = [], platform: Platform = 'other', unavailable: string[] = []) =>
+  new Trie({ root: keymap, within }, platform, c => !unavailable.includes(c), c => c);
 
 function input(k: string | Partial<KeyInput>): KeyInput {
   const raw = { key: '', code: '', ctrl: false, alt: false, meta: false, shift: false, repeat: false, composing: false, editable: false };
@@ -55,25 +57,26 @@ function spell(s: Step<string>): string {
 describe('keymap fixtures', () => {
   for (const c of F.cases) {
     it(c.why, () => {
-      const t = trie(F.keymap, c.platform, c.unavailable);
-      expect(c.keys.map(k => spell(t.key(input(k))))).toEqual(c.steps);
+      const t = trie(F.keymap, F.within, c.platform, c.unavailable);
+      expect(c.keys.map(k => spell(t.key(input(k), c.inside ?? [])))).toEqual(c.steps);
       if (c.hint !== undefined) expect(t.hint()).toEqual(c.hint ?? undefined);
     });
   }
 
   for (const h of F.help) {
-    it(`help on ${h.platform} without [${h.unavailable.join(', ')}]`, () => {
+    it(`help on ${h.platform} without [${h.unavailable.join(', ')}] inside [${(h.inside ?? []).join(', ')}]`, () => {
       const rows: HelpRow[] = h.rows.map(([id, sequence, label]) => ({ id, sequence, label }));
-      const t = trie(F.keymap, h.platform, h.unavailable);
-      expect(t.help()).toEqual(rows);
+      const inside = h.inside ?? [];
+      const t = trie(F.keymap, F.within, h.platform, h.unavailable);
+      expect(t.help(inside)).toEqual(rows);
       const ids = (bs: readonly Binding<string>[]): string[] => bs.flatMap(b => ('run' in b ? [b.id] : ids(b.children)));
-      for (const id of ids(F.keymap)) expect(t.command(id), id).toBe(rows.find(r => r.id === id)?.label);
+      for (const id of [F.keymap, ...F.within].flatMap(ids)) expect(t.command(id, inside), id).toBe(rows.find(r => r.id === id)?.label);
     });
   }
 
   for (const v of F.invalid) {
     it(`throws on ${v.why}`, () => {
-      expect(() => trie(v.keymap)).toThrow(v.panics);
+      expect(() => trie(v.keymap, v.within)).toThrow(v.panics);
     });
   }
 });
@@ -81,7 +84,7 @@ describe('keymap fixtures', () => {
 it('cancel drops the open scope', () => {
   const t = trie(F.keymap);
   expect(t.cancel()).toBe(false);
-  t.key(input('Alt+s'));
+  t.key(input('Alt+s'), []);
   expect(t.cancel()).toBe(true);
   expect(t.hint()).toBeUndefined();
 });

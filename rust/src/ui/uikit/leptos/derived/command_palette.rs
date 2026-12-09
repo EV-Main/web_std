@@ -152,11 +152,12 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 		keymap::{Binding, Node},
 		uikit::{
 			core::COMMAND_PALETTE,
-			leptos::{Leaf, use_binding},
+			leptos::{Leaf, Where, use_binding},
 		},
 	};
 
 	let trigger = Rc::new(RefCell::new(on_trigger));
+	let enabled: Signal<bool> = enabled.into();
 	use_binding(
 		move || {
 			let trigger = Rc::clone(&trigger);
@@ -168,7 +169,7 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 				},
 			}
 		},
-		enabled,
+		Signal::derive_local(move || enabled.get().then_some(Where::Root)),
 	);
 }
 

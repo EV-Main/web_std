@@ -23,6 +23,17 @@ Rust crate and its TypeScript mirror at once.
 
 ### Breaking
 
+- **A keymap has layers** (`ev_lib` 0.36, `@evinvest/keymap` 0.2, `@evinvest/mfe` 0.7,
+  `@evinvest/uikit` 0.37). Besides the root, `Keymap.within` holds a layer per element, holding
+  while a keydown's target is inside it: innermost first, then the root, the first to bind a chord
+  decides, and a local chord acts from a field inside its element unless it is a bare printable
+  key. `Trie::key`, `help` and `command` take `inside` (the layers holding the target);
+  `Keymap::from(root)` builds a root-only one. `keymap::page::bind(binding, Where)`; the kits'
+  `use_binding(binding, Option<Where>)` replaces its `enabled: bool` (`None` unbinds, a change of
+  `Where` rebinds). TS `useBinding(binding, where)` takes a ref to an element for its layer.
+  `Hosted::dispatch_keymap(binding, within, run)` and `ev:keymap`'s `detail.within`, which the
+  host refuses outside the dispatching element. The help lists the focused element's layers first.
+
 - **Keys are values off a scope; every non-English locale has a generated layer**
   (`@evinvest/i18n` 0.14, `ev_lib::i18n::policy`). `scope("gmbs")` is a root
   `Key` and property access nests (`gmbs.add.hint`); `t`/`translator`/`useT` take

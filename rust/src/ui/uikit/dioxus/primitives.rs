@@ -35,6 +35,7 @@ impl From<&KeyboardEvent> for KeyInput {
 	}
 
 	#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
+	#[expect(clippy::disallowed_methods, reason = "normalized() reads code for a layout whose key names no Latin letter")]
 	fn from(e: &KeyboardEvent) -> Self {
 		let m = e.modifiers();
 		Self {
@@ -542,11 +543,19 @@ pub(crate) enum Keys {
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 impl Keys {
 	/// Bound until the returned guard drops.
-	pub(crate) fn bind(&self, binding: crate::ui::keymap::Binding<crate::ui::keymap::page::Leaf>) -> Box<dyn std::any::Any> {
+	pub(crate) fn bind(&self, binding: crate::ui::keymap::Binding<crate::ui::keymap::page::Leaf>, at: crate::ui::keymap::page::Where) -> Box<dyn std::any::Any> {
+		use crate::ui::keymap::page::{Where, bind};
 		match self {
-			Self::Page => Box::new(crate::ui::keymap::page::bind(binding)),
+			Self::Page => Box::new(bind(binding, at)),
 			#[cfg(feature = "mfe")]
-			Self::Hosted(hosted) => Box::new(hosted.dispatch_keymap(&binding, |leaf| (leaf.run)())),
+			Self::Hosted(hosted) => Box::new(hosted.dispatch_keymap(
+				&binding,
+				match &at {
+					Where::Root => None,
+					Where::Within(el) => Some(el),
+				},
+				|leaf| (leaf.run)(),
+			)),
 		}
 	}
 }

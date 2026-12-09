@@ -1,32 +1,31 @@
 use dioxus::prelude::*;
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-use crate::ui::keymap::page::Leaf;
+use crate::ui::keymap::page::{Leaf, Where};
 use crate::ui::{
 	keymap::{Binding, Hint, Trigger},
 	uikit::dioxus::{KeyHelp, KeyHelpLabels, KeyHint},
 };
 
-/// `binding` is in the page's keymap while `enabled`, and goes with the calling component; in an element
-/// `mfe!` mounts, it is in the host's. It is built as `enabled` turns on: a leaf reads what it acts on as
-/// it runs.
+/// `binding` is in the page's keymap `at` its place while there is one, and goes with the calling
+/// component; in an element `mfe!` mounts, it is in the host's. It is built as it binds, and binds again
+/// as `at` changes: a leaf reads what it acts on as it runs.
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-pub fn use_binding(binding: impl Fn() -> Binding<Leaf> + 'static, enabled: bool) {
+pub fn use_binding(binding: impl Fn() -> Binding<Leaf> + 'static, at: Option<Where>) {
 	use std::{any::Any, cell::RefCell, rc::Rc};
 
 	use crate::ui::uikit::dioxus::primitives::use_keys;
 
 	let keys = use_keys();
-	let bound = use_hook(|| Rc::new(RefCell::new(None::<Box<dyn Any>>)));
+	let bound = use_hook(|| Rc::new(RefCell::new(None::<(Where, Box<dyn Any>)>)));
 	let build = use_hook(|| Rc::new(binding));
 	{
 		let bound = bound.clone();
-		use_effect(use_reactive!(|enabled| {
+		use_effect(use_reactive!(|at| {
 			let mut slot = bound.borrow_mut();
-			match enabled {
-				false => *slot = None,
-				true if slot.is_none() => *slot = Some(keys.bind(build())),
-				true => {}
+			if slot.as_ref().map(|(w, _)| w) != at.as_ref() {
+				drop(slot.take());
+				*slot = at.map(|w| (w.clone(), keys.bind(build(), w)));
 			}
 		}));
 	}
@@ -37,8 +36,8 @@ pub fn use_binding(binding: impl Fn() -> Binding<Leaf> + 'static, enabled: bool)
 
 /// See the `wasm` build of this hook: without a page there is nothing to bind in.
 #[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
-pub fn use_binding<L>(binding: impl Fn() -> Binding<L> + 'static, enabled: bool) {
-	let _ = (binding, enabled);
+pub fn use_binding<L, W>(binding: impl Fn() -> Binding<L> + 'static, at: Option<W>) {
+	let _ = (binding, at);
 }
 
 /// The page's which-key hint for the scope a chord has opened, and every bound key as a dialog on
@@ -47,6 +46,8 @@ pub fn use_binding<L>(binding: impl Fn() -> Binding<L> + 'static, enabled: bool)
 pub fn PageKeys(help: Trigger, #[props(default)] labels: KeyHelpLabels) -> Element {
 	let hint = use_signal(|| None::<Hint>);
 	let mut open = use_signal(|| false);
+	// Read as help opens: the dialog takes focus, and with it whatever layers held it.
+	let rows = use_signal(Vec::new);
 	#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 	{
 		use std::{cell::RefCell, rc::Rc};
@@ -69,24 +70,21 @@ pub fn PageKeys(help: Trigger, #[props(default)] labels: KeyHelpLabels) -> Eleme
 				node: Node::Run {
 					id: "key-help".into(),
 					command: Leaf::new(title.clone(), move || {
-						let mut open = open;
+						let (mut open, mut rows) = (open, rows);
+						rows.set(crate::ui::keymap::page::help());
 						open.set(true);
 					}),
 				},
 			},
-			true,
+			Some(Where::Root),
 		);
 	}
 	#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
 	let _ = help;
-	#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-	let rows = if open() { crate::ui::keymap::page::help() } else { Vec::new() };
-	#[cfg(not(all(target_arch = "wasm32", feature = "wasm")))]
-	let rows = Vec::new();
 	rsx! {
 		if let Some(hint) = hint() {
 			KeyHint { hint }
 		}
-		KeyHelp { open: open(), on_open_change: move |v| open.set(v), rows, labels }
+		KeyHelp { open: open(), on_open_change: move |v| open.set(v), rows: rows(), labels }
 	}
 }

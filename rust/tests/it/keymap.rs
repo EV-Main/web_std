@@ -60,9 +60,26 @@ fn platform(v: &Value) -> Platform {
 	}
 }
 
+fn keymap(v: &Value) -> Keymap<String> {
+	Keymap {
+		root: bindings(&v["keymap"]),
+		within: v.get("within").map_or(Vec::new(), |w| w.as_array().expect("within is an array").iter().map(bindings).collect()),
+	}
+}
+
 fn trie(f: &Value, case: &Value) -> Trie<String> {
 	let unavailable: Vec<String> = case.get("unavailable").map_or(Vec::new(), |u| u.as_array().expect("an array").iter().map(text).collect());
-	Trie::new(&Keymap { root: bindings(&f["keymap"]) }, platform(case), |c| !unavailable.contains(c))
+	Trie::new(&keymap(f), platform(case), |c| !unavailable.contains(c))
+}
+
+fn inside(case: &Value) -> Vec<usize> {
+	case.get("inside").map_or(Vec::new(), |i| {
+		i.as_array()
+			.expect("inside is an array")
+			.iter()
+			.map(|l| l.as_u64().expect("a layer is an index") as usize)
+			.collect()
+	})
 }
 
 fn input(v: &Value) -> KeyInput {
@@ -137,7 +154,8 @@ fn cases() {
 	for case in f["cases"].as_array().expect("cases are an array") {
 		let why = text(&case["why"]);
 		let mut t = trie(&f, case);
-		let steps: Vec<String> = case["keys"].as_array().expect("keys are an array").iter().map(|k| spell(t.key(&input(k)))).collect();
+		let inside = inside(case);
+		let steps: Vec<String> = case["keys"].as_array().expect("keys are an array").iter().map(|k| spell(t.key(&input(k), &inside))).collect();
 		let want: Vec<String> = case["steps"].as_array().expect("steps are an array").iter().map(text).collect();
 		assert_eq!(steps, want, "{why}");
 		if let Some(h) = case.get("hint") {
@@ -169,9 +187,11 @@ fn help_lists_every_bound_leaf() {
 			})
 			.collect();
 		let t = trie(&f, h);
-		assert_eq!(t.help(), want, "{h}");
-		for id in ids(&bindings(&f["keymap"])) {
-			assert_eq!(t.command(&id), want.iter().find(|r| r.id == id).map(|r| &r.label), "{id} in {h}");
+		let inside = inside(h);
+		assert_eq!(t.help(&inside), want, "{h}");
+		let k = keymap(&f);
+		for id in std::iter::once(&k.root).chain(&k.within).flat_map(|bs| ids(bs)) {
+			assert_eq!(t.command(&id, &inside), want.iter().find(|r| r.id == id).map(|r| &r.label), "{id} in {h}");
 		}
 	}
 }
@@ -180,7 +200,7 @@ fn help_lists_every_bound_leaf() {
 fn invalid_keymaps_panic() {
 	let f = fixture();
 	for case in f["invalid"].as_array().expect("invalid is an array") {
-		let keymap = Keymap { root: bindings(&case["keymap"]) };
+		let keymap = keymap(case);
 		let panic = std::panic::catch_unwind(|| Trie::new(&keymap, Platform::Other, |_| true))
 			.err()
 			.unwrap_or_else(|| panic!("{} resolved", case["why"]));
@@ -194,7 +214,7 @@ fn cancel_drops_the_open_scope() {
 	let f = fixture();
 	let mut t = trie(&f, &Value::Null);
 	assert!(!t.cancel());
-	t.key(&input(&"Alt+s".into()));
+	t.key(&input(&"Alt+s".into()), &[]);
 	assert!(t.cancel(), "the window lost focus with the leader open");
 	assert_eq!(t.hint(), None);
 }

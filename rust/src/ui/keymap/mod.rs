@@ -1,5 +1,5 @@
-//! Scoped keybinds: a root the page claims globally, scopes a root chord opens, a which-key hint for
-//! the open one and every leaf for a help. See docs/ARCHITECTURE.md, "The `keymap` library".
+//! Scoped keybinds: a root the page claims globally, layers held by elements, scopes a chord opens, a
+//! which-key hint for the open one and every leaf for a help. See docs/ARCHITECTURE.md, "The `keymap` library".
 
 use std::{collections::HashSet, fmt::Display};
 
@@ -56,10 +56,18 @@ pub enum Node<C> {
 	Scope { label: String, children: Vec<Binding<C>> },
 }
 
-/// Every chord the page claims without a scope open. A leader is a root [`Node::Scope`].
+/// Every chord the page claims without a scope open: the root, and a layer per element (`within`),
+/// holding while a keydown's target is inside it. A leader is a root [`Node::Scope`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct Keymap<C> {
 	pub root: Vec<Binding<C>>,
+	pub within: Vec<Vec<Binding<C>>>,
+}
+
+impl<C> From<Vec<Binding<C>>> for Keymap<C> {
+	fn from(root: Vec<Binding<C>>) -> Self {
+		Self { root, within: Vec::new() }
+	}
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -107,6 +115,7 @@ pub struct KeyInput {
 
 #[cfg(all(target_arch = "wasm32", any(feature = "wasm", feature = "uikit_leptos")))]
 impl From<&web_sys::KeyboardEvent> for KeyInput {
+	#[expect(clippy::disallowed_methods, reason = "normalized() reads code for a layout whose key names no Latin letter")]
 	fn from(e: &web_sys::KeyboardEvent) -> Self {
 		use web_sys::wasm_bindgen::JsCast;
 		// `composed_path()[0]`, not `target()`: on `window`, an `<input>` inside a shadow root reports
@@ -210,8 +219,11 @@ pub enum Step<C> {
 
 /// A [`Keymap`] resolved for one platform, and the path a chord has opened into it.
 pub struct Trie<C> {
-	root: Level<C>,
+	/// The root, then `within` in order.
+	layers: Vec<Level<C>>,
 	platform: Platform,
+	/// The layer `pending` descends.
+	layer: usize,
 	pending: Vec<usize>,
 	/// The open path started at a bare-key root scope reached with Alt: Alt held on is no part of its chords.
 	held_alt: bool,
@@ -235,7 +247,15 @@ impl<C: Clone + Display> Trie<C> {
 				}
 			}
 		}
-		ids(&k.root, &mut HashSet::new());
+		let mut root = HashSet::new();
+		ids(&k.root, &mut root);
+		for w in &k.within {
+			let mut local = HashSet::new();
+			ids(w, &mut local);
+			if let Some(id) = local.intersection(&root).next() {
+				panic!("{id:?} names a root leaf and one within an element");
+			}
+		}
 		let pick = |t: &Trigger| match platform {
 			Platform::Mac => t.mac,
 			Platform::Other => t.other,
@@ -265,26 +285,29 @@ impl<C: Clone + Display> Trie<C> {
 				.collect()
 		}
 		Self {
-			root: level(&k.root, &pick, &available),
+			layers: std::iter::once(&k.root).chain(&k.within).map(|bs| level(bs, &pick, &available)).collect(),
 			platform,
+			layer: 0,
 			pending: Vec::new(),
 			held_alt: false,
 		}
 	}
 
-	fn at(&self, path: &[usize]) -> &Level<C> {
-		path.iter().fold(&self.root, |l, &i| match &l[i].1 {
+	fn at(&self, layer: usize, path: &[usize]) -> &Level<C> {
+		path.iter().fold(&self.layers[layer], |l, &i| match &l[i].1 {
 			Item::Scope(_, children) => children,
 			Item::Run { .. } => unreachable!("a pending path only ever descends into scopes"),
 		})
 	}
 
-	/// One keydown. A miss drops the open scope, a lone modifier doesn't; a root scope's chord
-	/// pressed inside another (a key-repeating leader) restarts at that scope instead. A bare-key
-	/// leader opened with Alt reads its scopes' bare chords through Alt still held, but for a key repeating. A modified
-	/// leader (a bare-key one with Alt) and an open scope's keys act from an editable; a root leaf or an unmodified root chord
-	/// leaves it its typing and undo.
-	pub fn key(&mut self, k: &KeyInput) -> Step<C> {
+	/// One keydown, its target inside the `within` layers `inside` (innermost first). With no scope open
+	/// the first of those layers, then the root, to bind the chord decides. A miss drops the open
+	/// scope, a lone modifier doesn't; a chord opening a scope pressed inside another (a key-repeating
+	/// leader) restarts at that scope instead. A bare-key root scope is reached with Alt too, and
+	/// reads its scopes' bare chords through Alt still held, but for a key repeating. In an editable a
+	/// root leaf and an unmodified root chord leave it its typing and undo, a local bare printable
+	/// chord its typing; a modified leader and an open scope's keys act.
+	pub fn key(&mut self, k: &KeyInput, inside: &[usize]) -> Step<C> {
 		let open = !self.pending.is_empty();
 		if k.composing {
 			self.pending.clear();
@@ -301,48 +324,57 @@ impl<C: Clone + Display> Trie<C> {
 			self.pending.clear();
 			return Step::Closed;
 		}
+		let unmodified = !(k.ctrl || k.alt || k.meta);
 		let hit = |l: &Level<C>| l.iter().position(|(c, _)| c.key == key && c.ctrl == k.ctrl && c.alt == k.alt && c.meta == k.meta);
-		// A bare-key root scope is reached with Alt too: in a field the bare key types.
-		let alted = |j: Option<usize>| match j {
-			None if k.alt && !k.ctrl && !k.meta => self
-				.root
-				.iter()
-				.position(|(c, item)| matches!(item, Item::Scope(..)) && c.key == key && !c.ctrl && !c.alt && !c.meta),
-			j => j,
-		};
 		let bare = |l: &Level<C>| l.iter().position(|(c, _)| c.key == key && !c.ctrl && !c.alt && !c.meta);
-		let (here, via_alt) = if self.pending.is_empty() {
-			let direct = hit(&self.root);
-			(alted(direct), direct.is_none())
-		} else {
-			let level = self.at(&self.pending);
-			let carried = self.held_alt && k.alt && !k.ctrl && !k.meta && !k.repeat;
-			(hit(level).or_else(|| if carried { bare(level) } else { None }), false)
-		};
-		let (i, via_alt) = match here {
-			Some(i) => (i, via_alt),
-			None => match alted(hit(&self.root)) {
-				Some(i) if open && matches!(self.root[i].1, Item::Scope(..)) => {
-					self.pending.clear();
-					(i, hit(&self.root).is_none())
-				}
-				_ => {
-					self.pending.clear();
+		let here = open
+			.then(|| {
+				let level = self.at(self.layer, &self.pending);
+				let carried = self.held_alt && k.alt && !k.ctrl && !k.meta && !k.repeat;
+				hit(level).or_else(|| if carried { bare(level) } else { None })
+			})
+			.flatten();
+		let i = match here {
+			Some(i) => i,
+			None => {
+				let fresh = inside
+					.iter()
+					.map(|w| w + 1)
+					.chain([0])
+					.find_map(|layer| hit(&self.layers[layer]).map(|i| (layer, i, false)))
+					.or_else(|| {
+						// A bare-key root scope is reached with Alt too: in a field the bare key types.
+						(k.alt && !k.ctrl && !k.meta)
+							.then(|| {
+								self.layers[0]
+									.iter()
+									.position(|(c, item)| matches!(item, Item::Scope(..)) && c.key == key && !c.ctrl && !c.alt && !c.meta)
+							})
+							.flatten()
+							.map(|i| (0, i, true))
+					});
+				self.pending.clear();
+				let Some((layer, i, via_alt)) = fresh.filter(|&(layer, i, _)| !open || matches!(self.layers[layer][i].1, Item::Scope(..))) else {
+					return Step::Pass { cancelled: open };
+				};
+				let leaf = matches!(self.layers[layer][i].1, Item::Run { .. });
+				// At root a field keeps its typing (an unmodified chord, a leader's too) and its undo (a leaf);
+				// within an element, only its typing.
+				let fields = match layer {
+					0 => leaf || unmodified,
+					_ => unmodified && key.chars().count() == 1,
+				};
+				if fields && k.editable.expect("a page keymap listens on a browser window, whose keydowns know their target") {
 					return Step::Pass { cancelled: open };
 				}
-			},
+				self.layer = layer;
+				self.held_alt = via_alt;
+				i
+			}
 		};
-		// At root a field keeps its typing (an unmodified chord, a leader's too) and its undo (a leaf).
-		let fields = self.pending.is_empty() && (matches!(self.root[i].1, Item::Run { .. }) || !(k.ctrl || k.alt || k.meta));
-		if fields && k.editable.expect("a page keymap listens on a browser window, whose keydowns know their target") {
-			return Step::Pass { cancelled: open };
-		}
-		if self.pending.is_empty() {
-			self.held_alt = via_alt;
-		}
 		self.pending.push(i);
 		let sequence = self.sequence(&self.pending);
-		let command = match &self.at(&self.pending[..self.pending.len() - 1])[i].1 {
+		let command = match &self.at(self.layer, &self.pending[..self.pending.len() - 1])[i].1 {
 			Item::Scope(..) => return Step::Opened,
 			Item::Run { command, .. } => command.clone(),
 		};
@@ -359,7 +391,7 @@ impl<C: Clone + Display> Trie<C> {
 
 	fn sequence(&self, path: &[usize]) -> String {
 		let mut out = Vec::new();
-		let mut l = &self.root;
+		let mut l = &self.layers[self.layer];
 		for &i in path {
 			out.push(render(&l[i].0, self.platform));
 			if let Item::Scope(_, children) = &l[i].1 {
@@ -375,7 +407,7 @@ impl<C: Clone + Display> Trie<C> {
 			return None;
 		}
 		let rows = self
-			.at(&self.pending)
+			.at(self.layer, &self.pending)
 			.iter()
 			.map(|(c, item)| HintRow {
 				chord: render(c, self.platform),
@@ -389,36 +421,46 @@ impl<C: Clone + Display> Trie<C> {
 		})
 	}
 
-	/// Every bound leaf, depth-first.
-	pub fn help(&self) -> Vec<HelpRow> {
-		fn walk<C>(l: &Level<C>, prefix: &str, platform: Platform, out: &mut Vec<HelpRow>) {
+	/// Every leaf bound with focus inside the layers `inside` (innermost first), depth-first: theirs in
+	/// order, then the root's, each but those under a chord a layer before it binds.
+	fn bound(&self, inside: &[usize]) -> Vec<(HelpRow, &C)> {
+		fn walk<'a, C>(l: &'a [(Chord, Item<C>)], prefix: &str, platform: Platform, out: &mut Vec<(HelpRow, &'a C)>) {
 			for (c, item) in l {
 				let chord = render(c, platform);
 				let sequence = if prefix.is_empty() { chord } else { format!("{prefix} {chord}") };
 				match item {
-					Item::Run { label, id, .. } => out.push(HelpRow {
-						id: id.clone(),
-						sequence,
-						label: label.clone(),
-					}),
+					Item::Run { label, id, command } => out.push((
+						HelpRow {
+							id: id.clone(),
+							sequence,
+							label: label.clone(),
+						},
+						command,
+					)),
 					Item::Scope(_, children) => walk(children, &sequence, platform, out),
 				}
 			}
 		}
 		let mut out = Vec::new();
-		walk(&self.root, "", self.platform, &mut out);
+		let mut claimed: Vec<Chord> = Vec::new();
+		for layer in inside.iter().map(|w| w + 1).chain([0]) {
+			let l = &self.layers[layer];
+			for entry in l.iter().filter(|(c, _)| !claimed.contains(c)) {
+				walk(std::slice::from_ref(entry), "", self.platform, &mut out);
+			}
+			claimed.extend(l.iter().map(|(c, _)| *c));
+		}
 		out
 	}
 
-	/// What the bound leaf `id` runs; `None` while it is unbound.
-	pub fn command(&self, id: &str) -> Option<&C> {
-		fn find<'a, C>(l: &'a Level<C>, id: &str) -> Option<&'a C> {
-			l.iter().find_map(|(_, item)| match item {
-				Item::Run { id: i, command, .. } => (i == id).then_some(command),
-				Item::Scope(_, children) => find(children, id),
-			})
-		}
-		find(&self.root, id)
+	/// Every leaf bound with focus inside the layers `inside` (innermost first): see [`Self::key`].
+	pub fn help(&self, inside: &[usize]) -> Vec<HelpRow> {
+		self.bound(inside).into_iter().map(|(row, _)| row).collect()
+	}
+
+	/// What the leaf `id` runs with focus inside the layers `inside`; `None` while it is unbound there.
+	pub fn command(&self, id: &str, inside: &[usize]) -> Option<&C> {
+		self.bound(inside).into_iter().find_map(|(row, command)| (row.id == id).then_some(command))
 	}
 }
 

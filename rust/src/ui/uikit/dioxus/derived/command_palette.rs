@@ -132,7 +132,7 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 		keymap::{Binding, Node},
 		uikit::{
 			core::COMMAND_PALETTE,
-			dioxus::{Leaf, use_binding},
+			dioxus::{Leaf, Where, use_binding},
 		},
 	};
 
@@ -163,7 +163,7 @@ pub fn use_command_palette_shortcut(on_trigger: impl FnMut() + 'static, enabled:
 				},
 			}
 		},
-		enabled,
+		enabled.then_some(Where::Root),
 	);
 }
 

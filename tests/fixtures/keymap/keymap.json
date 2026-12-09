@@ -26,6 +26,20 @@
     { "on": { "other": { "key": "k", "ctrl": true }, "mac": { "key": "k", "meta": true } }, "id": "palette", "run": "palette" },
     { "on": { "key": "z" }, "label": "bare", "children": [{ "on": { "key": "1" }, "id": "bare.one", "run": "one" }] }
   ],
+  "within": [
+    [
+      { "on": { "other": { "key": "k", "ctrl": true }, "mac": { "key": "k", "meta": true } }, "id": "link", "run": "link" },
+      { "on": { "other": { "key": "Enter", "ctrl": true }, "mac": { "key": "Enter", "meta": true } }, "id": "save", "run": "save" },
+      { "on": { "key": "Escape" }, "id": "drop", "run": "drop" },
+      { "on": { "key": "x" }, "id": "cut", "run": "cut" },
+      { "on": { "key": "g", "ctrl": true }, "label": "insert", "children": [{ "on": { "key": "h" }, "id": "insert.heading", "run": "heading" }] }
+    ],
+    [
+      { "on": { "other": { "key": "k", "ctrl": true }, "mac": { "key": "k", "meta": true } }, "id": "link", "run": "link 2" },
+      { "on": { "key": "b", "ctrl": true }, "id": "bold", "run": "bold" }
+    ]
+  ],
+  "inside": "the layers of `within` holding a case's keydowns, innermost first; none: only the root holds them",
   "keys": "space-separated keydowns: `+`-joined modifiers, a leading `!` aims the key at an editable, an uppercase letter is shifted, a bare `Shift` is a modifier-only keydown; `code` is the US one. An object is a raw keydown.",
   "steps": "pass · cancelled (a pass that dropped an open scope) · opened · closed · held · run <command>: <sequence>",
   "cases": [
@@ -72,7 +86,23 @@
     { "why": "macOS: Option+Shift+u composes `¨`, which is Alt+Shift+u, not Shift+u", "platform": "mac", "keys": ["Alt+s", { "key": "¨", "code": "KeyU", "alt": true, "shift": true }], "steps": ["opened", "cancelled"] },
     { "why": "macOS: Cmd where others take Ctrl", "platform": "mac", "keys": ["Meta+z", "Ctrl+z", "Meta+Z", "Ctrl+y"], "steps": ["run undo: ⌘z", "pass", "run redo: ⇧⌘z", "run redo: ⌃y"] },
     { "why": "an unavailable command is unbound", "unavailable": ["cache"], "keys": ["Alt+s", "s"], "steps": ["opened", "cancelled"] },
-    { "why": "a scope left empty is unbound", "unavailable": ["home", "sites"], "keys": ["Alt+s", "g"], "steps": ["opened", "cancelled"] }
+    { "why": "a scope left empty is unbound", "unavailable": ["home", "sites"], "keys": ["Alt+s", "g"], "steps": ["opened", "cancelled"] },
+    { "why": "a local chord shadows the root's while the target is inside its element", "inside": [0], "keys": ["Ctrl+k"], "steps": ["run link: Ctrl+k"] },
+    { "why": "outside its element the root's chord holds", "keys": ["Ctrl+k", "Ctrl+Enter", "x"], "steps": ["run palette: Ctrl+k", "pass", "pass"] },
+    { "why": "a local leaf acts from an editable inside its element, a named key or a modified chord", "inside": [0], "keys": ["!Ctrl+k", "!Ctrl+Enter", "!Escape"], "steps": ["run link: Ctrl+k", "run save: Ctrl+Enter", "run drop: Escape"] },
+    { "why": "a bare printable local chord types in an editable, and acts outside one", "inside": [0], "keys": ["!x", "x"], "steps": ["pass", "run cut: x"] },
+    { "why": "Esc closes an open scope before a local Esc runs", "inside": [0], "keys": ["Alt+s", "Escape", "!Escape"], "steps": ["opened", "closed", "run drop: Escape"] },
+    { "why": "a local scope opens from an editable, and its next key is the keymap's", "inside": [0], "keys": ["!Ctrl+g", "!h"], "steps": ["opened", "run heading: Ctrl+g h"] },
+    { "why": "a local scope's hint", "inside": [0], "keys": ["Ctrl+g"], "steps": ["opened"], "hint": { "prefix": "Ctrl+g", "rows": [{ "chord": "h", "label": "heading", "scope": false }] } },
+    { "why": "a miss drops a local scope", "inside": [0], "keys": ["Ctrl+g", "j", "h"], "steps": ["opened", "cancelled", "pass"] },
+    { "why": "a local scope's chord re-pressed restarts at it", "inside": [0], "keys": ["Ctrl+g", "Ctrl+g", "h"], "steps": ["opened", "opened", "run heading: Ctrl+g h"] },
+    { "why": "a root scope's chord inside a local scope restarts at the root scope", "inside": [0], "keys": ["Ctrl+g", "Alt+s", "u"], "steps": ["opened", "opened", "run undo: Alt+s u"] },
+    { "why": "a root leader opens inside an element", "inside": [0], "keys": ["!Alt+s", "!u"], "steps": ["opened", "run undo: Alt+s u"] },
+    { "why": "Alt reaches a bare-key root scope, never a local bare chord", "inside": [0], "keys": ["Alt+x", "Alt+z", "1"], "steps": ["pass", "opened", "run one: z 1"] },
+    { "why": "the innermost layer shadows the outer ones, which hold the rest", "inside": [1, 0], "keys": ["Ctrl+k", "Ctrl+Enter", "Ctrl+b"], "steps": ["run link 2: Ctrl+k", "run save: Ctrl+Enter", "run bold: Ctrl+b"] },
+    { "why": "the order of inside is the order of shadowing", "inside": [0, 1], "keys": ["Ctrl+k"], "steps": ["run link: Ctrl+k"] },
+    { "why": "an unavailable local leaf is unbound, and the root's chord holds", "inside": [0], "unavailable": ["link"], "keys": ["Ctrl+k"], "steps": ["run palette: Ctrl+k"] },
+    { "why": "macOS: a local Cmd chord", "platform": "mac", "inside": [0], "keys": ["!Meta+Enter", "Meta+k"], "steps": ["run save: ⌘Enter", "run link: ⌘k"] }
   ],
   "help": [
     { "platform": "other", "unavailable": [], "rows": [
@@ -116,6 +146,45 @@
       ["redo", "Ctrl+Shift+z", "redo"],
       ["palette", "Ctrl+k", "palette"],
       ["bare.one", "z 1", "one"]
+    ] },
+    { "platform": "other", "unavailable": [], "inside": [0], "rows": [
+      ["link", "Ctrl+k", "link"],
+      ["save", "Ctrl+Enter", "save"],
+      ["drop", "Escape", "drop"],
+      ["cut", "x", "cut"],
+      ["insert.heading", "Ctrl+g h", "heading"],
+      ["leader.undo", "Alt+s u", "undo"],
+      ["leader.redo", "Alt+s Shift+u", "redo"],
+      ["leader.close", "Alt+s Backspace", "close"],
+      ["leader.help", "Alt+s ?", "help"],
+      ["leader.cache", "Alt+s s", "cache"],
+      ["leader.go.home", "Alt+s g h", "home"],
+      ["leader.go.sites", "Alt+s g s", "sites"],
+      ["leader.one", "Alt+s 1", "one"],
+      ["undo", "Ctrl+z", "undo"],
+      ["redo.y", "Ctrl+y", "redo"],
+      ["redo", "Ctrl+Shift+z", "redo"],
+      ["bare.one", "z 1", "one"]
+    ] },
+    { "platform": "other", "unavailable": [], "inside": [1, 0], "rows": [
+      ["link", "Ctrl+k", "link 2"],
+      ["bold", "Ctrl+b", "bold"],
+      ["save", "Ctrl+Enter", "save"],
+      ["drop", "Escape", "drop"],
+      ["cut", "x", "cut"],
+      ["insert.heading", "Ctrl+g h", "heading"],
+      ["leader.undo", "Alt+s u", "undo"],
+      ["leader.redo", "Alt+s Shift+u", "redo"],
+      ["leader.close", "Alt+s Backspace", "close"],
+      ["leader.help", "Alt+s ?", "help"],
+      ["leader.cache", "Alt+s s", "cache"],
+      ["leader.go.home", "Alt+s g h", "home"],
+      ["leader.go.sites", "Alt+s g s", "sites"],
+      ["leader.one", "Alt+s 1", "one"],
+      ["undo", "Ctrl+z", "undo"],
+      ["redo.y", "Ctrl+y", "redo"],
+      ["redo", "Ctrl+Shift+z", "redo"],
+      ["bare.one", "z 1", "one"]
     ] }
   ],
   "invalid": [
@@ -124,6 +193,9 @@
     { "why": "twice in a nested scope", "keymap": [{ "on": { "key": "s", "alt": true }, "label": "leader", "children": [{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "u" }, "id": "b", "run": "b" }] }], "panics": "twice" },
     { "why": "a key no keydown normalizes to", "keymap": [{ "on": { "key": "ы" }, "id": "a", "run": "a" }], "panics": "names no key" },
     { "why": "a lone modifier", "keymap": [{ "on": { "key": "Shift" }, "id": "a", "run": "a" }], "panics": "names no key" },
-    { "why": "one id on two leaves", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "s", "alt": true }, "label": "leader", "children": [{ "on": { "key": "u" }, "id": "a", "run": "b" }] }], "panics": "names two leaves" }
+    { "why": "one id on two leaves", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "s", "alt": true }, "label": "leader", "children": [{ "on": { "key": "u" }, "id": "a", "run": "b" }] }], "panics": "names two leaves" },
+    { "why": "one id on two leaves of one local layer", "keymap": [], "within": [[{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "v" }, "id": "a", "run": "b" }]], "panics": "names two leaves" },
+    { "why": "a local id naming a root leaf", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }], "within": [[{ "on": { "key": "v" }, "id": "a", "run": "b" }]], "panics": "names a root leaf" },
+    { "why": "a chord bound twice in one local layer", "keymap": [], "within": [[{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "u" }, "id": "b", "run": "b" }]], "panics": "twice" }
   ]
 }

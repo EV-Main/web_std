@@ -484,6 +484,12 @@ export function Nav() {
   linkComponent?, hideFrom = "lg", labels: { back } }` — sticky under
   `--ev-shell-offset`; with `back` the title centres.
 - **`TopBar`** `{ start?, end? }` — layout only, server-safe.
+- **`KeymapProvider`** `{ leader, elements?, labels? }` with **`useBinding(binding, where = "leader")`**
+  and **`useKeymap()`** — the page's one keymap. `where` is `"leader"`, `"root"`, or a ref to an
+  element, whose layer holds the binding while a keydown's target is inside it: there it shadows
+  the same chord outside, and acts from a field inside on anything but a bare printable key (a
+  composer's Ctrl+Enter, Esc). Help lists the focused element's leaves first; `useKeymap().bound`
+  and Find list the leader and root only.
 - **`Hotbar`** `{ actions: { id, label, icon, binding?, onSelect | panel,
   pressed?, pinned? }[], status?, takeover?: { tone: "warn" | "error", message,
   action? }, labels }` — the bottom strip of a terminal-style app; the app docks

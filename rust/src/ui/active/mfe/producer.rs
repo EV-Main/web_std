@@ -81,10 +81,11 @@ pub fn launch_into(el: web_sys::Element, root: fn() -> Element, translator: Tran
 #[derive(Clone)]
 pub struct Hosted(web_sys::Element);
 impl Hosted {
-	/// `ev:keymap`: `binding` joins the host's keymap, under the scope the host gives this element,
-	/// until the returned [`Bound`] drops. A leaf is labelled by its command's `Display` and runs
-	/// `run` with it; the host names it by its `id` under this element's tag.
-	pub fn dispatch_keymap<C: Display + Clone + 'static>(&self, binding: &Binding<C>, run: impl Fn(&C) + 'static) -> Bound {
+	/// `ev:keymap`: `binding` joins the host's keymap until the returned [`Bound`] drops: under the
+	/// scope the host gives this element, or `within` an element inside this one, as that element's
+	/// layer. A leaf is labelled by its command's `Display` and runs `run` with it; the host names it by
+	/// its `id` under this element's tag.
+	pub fn dispatch_keymap<C: Display + Clone + 'static>(&self, binding: &Binding<C>, within: Option<&web_sys::Element>, run: impl Fn(&C) + 'static) -> Bound {
 		fn chord(c: &Chord) -> Object {
 			let o = Object::new();
 			set(&o, "key", &c.key.into());
@@ -123,6 +124,9 @@ impl Hosted {
 		let detail = Object::new();
 		set(&detail, "binding", &js(binding, &run, &mut closures));
 		set(&detail, "signal", &controller.signal());
+		if let Some(el) = within {
+			set(&detail, "within", el);
+		}
 		self.dispatch("ev:keymap", &detail);
 		Bound { controller, closures }
 	}

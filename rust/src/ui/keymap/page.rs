@@ -1,6 +1,6 @@
 //! The page's own keymap, for a Rust app that is the page: every binding bound here, as one
 //! [`Trie`] heard by one `window` keydown listener in the capture phase, ahead of the page's own
-//! handlers. The mirror of the TS `KeymapProvider`'s root. Whatever binds here shares it: the uikit's
+//! handlers. The mirror of the TS `KeymapProvider`'s root and its layers. Whatever binds here shares it: the uikit's
 //! `use_binding`, a framework of the app's (tilers), the app itself.
 
 use std::{cell::RefCell, rc::Rc};
@@ -34,16 +34,24 @@ impl std::fmt::Display for Leaf {
 	}
 }
 
+/// Where a binding holds: the page's root, or the layer of an element, while a keydown's target is
+/// inside it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Where {
+	Root,
+	Within(web_sys::Element),
+}
+
 /// A binding in the page's keymap until dropped.
 pub struct PageBinding(u64);
 
 /// `binding` among the page's: a chord another binds too, in one scope, panics as the page's keymap
 /// is resolved.
-pub fn bind(binding: Binding<Leaf>) -> PageBinding {
+pub fn bind(binding: Binding<Leaf>, at: Where) -> PageBinding {
 	let (id, closed) = page(|page| {
 		let id = page.next;
 		page.next += 1;
-		page.bound.push((id, binding));
+		page.bound.push((id, binding, at));
 		(id, page.rebuild())
 	});
 	if let Some(watcher) = closed {
@@ -54,7 +62,9 @@ pub fn bind(binding: Binding<Leaf>) -> PageBinding {
 
 struct Page {
 	next: u64,
-	bound: Vec<(u64, Binding<Leaf>)>,
+	bound: Vec<(u64, Binding<Leaf>, Where)>,
+	/// The element of each of `trie`'s `within` layers.
+	layers: Vec<web_sys::Element>,
 	trie: Trie<Leaf>,
 	watcher: Option<Watcher>,
 }
@@ -63,11 +73,29 @@ impl Page {
 	/// The watcher to tell, when this closed an open scope.
 	fn rebuild(&mut self) -> Option<Watcher> {
 		let open = self.trie.hint().is_some();
-		let keymap = Keymap {
-			root: self.bound.iter().map(|(_, b)| b.clone()).collect(),
-		};
+		let mut keymap = Keymap::from(Vec::new());
+		self.layers.clear();
+		for (_, b, at) in &self.bound {
+			match at {
+				Where::Root => keymap.root.push(b.clone()),
+				Where::Within(el) => match self.layers.iter().position(|l| l == el) {
+					Some(i) => keymap.within[i].push(b.clone()),
+					None => {
+						self.layers.push(el.clone());
+						keymap.within.push(vec![b.clone()]);
+					}
+				},
+			}
+		}
 		self.trie = Trie::new(&keymap, Platform::current(), |_| true);
 		self.watcher.clone().filter(|_| open)
+	}
+
+	/// The layers whose element is among `nodes`, in their order.
+	fn inside(&self, nodes: impl Iterator<Item = web_sys::wasm_bindgen::JsValue>) -> Vec<usize> {
+		nodes
+			.filter_map(|n| self.layers.iter().position(|l| AsRef::<web_sys::wasm_bindgen::JsValue>::as_ref(l) == &n))
+			.collect()
 	}
 }
 
@@ -78,7 +106,8 @@ fn page<R>(f: impl FnOnce(&mut Page) -> R) -> R {
 			Page {
 				next: 0,
 				bound: Vec::new(),
-				trie: Trie::new(&Keymap { root: Vec::new() }, Platform::current(), |_| true),
+				layers: Vec::new(),
+				trie: Trie::new(&Keymap::from(Vec::new()), Platform::current(), |_| true),
 				watcher: None,
 			}
 		}))
@@ -92,7 +121,7 @@ thread_local! {
 impl Drop for PageBinding {
 	fn drop(&mut self) {
 		let closed = page(|page| {
-			page.bound.retain(|(id, _)| *id != self.0);
+			page.bound.retain(|(id, ..)| *id != self.0);
 			page.rebuild()
 		});
 		if let Some(watcher) = closed {
@@ -121,10 +150,18 @@ impl Drop for HintWatch {
 	}
 }
 
-/// Every leaf bound now.
+/// Every leaf bound where focus is now: the focused element's layers' first.
 #[cfg(any(feature = "uikit_dioxus", feature = "uikit_leptos"))]
 pub(crate) fn help() -> Vec<HelpRow> {
-	page(|page| page.trie.help())
+	let document = web_sys::window().expect("keybinds run in a browser window").document().expect("a window has a document");
+	let mut at = document.active_element();
+	while let Some(inner) = at.as_ref().and_then(web_sys::Element::shadow_root).and_then(|r| r.active_element()) {
+		at = Some(inner);
+	}
+	let ancestry = std::iter::successors(at.map(web_sys::Node::from), |n| {
+		n.parent_node().or_else(|| n.dyn_ref::<web_sys::ShadowRoot>().map(|r| r.host().into()))
+	});
+	page(|page| page.trie.help(&page.inside(ancestry.map(Into::into))))
 }
 
 // Attached for the page's lifetime: a leaf whose run drops the last binding must not free the
@@ -133,7 +170,8 @@ fn listen() {
 	let listener = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
 		let (step, hint, watcher) = PAGE.with_borrow_mut(|slot| {
 			let page = slot.as_mut().expect("the listener is attached with the page");
-			let step = page.trie.key(&KeyInput::from(&e));
+			let inside = page.inside(e.composed_path().iter());
+			let step = page.trie.key(&KeyInput::from(&e), &inside);
 			(step, page.trie.hint(), page.watcher.clone())
 		});
 		// After the borrow: a watcher or a leaf may bind or drop a binding.

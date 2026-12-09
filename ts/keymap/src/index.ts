@@ -1,4 +1,4 @@
-// The TS twin of `ev_lib::keymap` (rust/src/ui/keymap.rs), pinned by tests/fixtures/keymap/.
+// The TS twin of `ev_lib::keymap` (rust/src/ui/keymap/mod.rs), pinned by tests/fixtures/keymap/.
 
 import type { HelpRow, Hint, HintRow, Platform } from "./generated/view";
 
@@ -22,9 +22,10 @@ export interface Trigger {
 /** A leaf runs its command; a scope opens its children. A leaf's `id` names it across languages and to whatever runs it without its keys (an agent), unique within one keymap. */
 export type Binding<C> = { on: Chord | Trigger } & ({ id: string; run: C } | { label: string; children: readonly Binding<C>[] });
 
-/** Every chord the page claims without a scope open. A leader is a root scope. */
+/** Every chord the page claims without a scope open: the root, and a layer per element (`within`), holding while a keydown's target is inside it. A leader is a root scope. */
 export interface Keymap<C> {
   root: readonly Binding<C>[];
+  within?: readonly (readonly Binding<C>[])[];
 }
 
 /** A raw keydown, before normalization: the DOM `KeyboardEvent` fields of the same names. */
@@ -134,22 +135,28 @@ const same = (a: Chord, b: Chord) => a.key === b.key && !!a.ctrl === !!b.ctrl &&
 
 /** A `Keymap` resolved for one platform, and the path a chord has opened into it. */
 export class Trie<C> {
-  readonly #root: Level<C>;
+  /** The root, then `within` in order. */
+  readonly #layers: Level<C>[];
   readonly #platform: Platform;
+  /** The layer `#pending` descends. */
+  #layer = 0;
   #pending: number[] = [];
   /** The open path started at a bare-key root scope reached with Alt: Alt held on is no part of its chords. */
   #heldAlt = false;
 
   /** A command `available` rejects is unbound; a scope left with nothing in it, too. `label` names a command. */
   constructor(keymap: Keymap<C>, platform: Platform, available: (c: C) => boolean, label: (c: C) => string) {
-    const seen = new Set<string>();
-    const ids = (bs: readonly Binding<C>[]): void =>
+    const ids = (bs: readonly Binding<C>[], seen: Set<string>): Set<string> => {
       bs.forEach(b => {
-        if (!("run" in b)) return ids(b.children);
+        if (!("run" in b)) return ids(b.children, seen);
         if (seen.has(b.id)) throw new Error(`${JSON.stringify(b.id)} names two leaves`);
         seen.add(b.id);
       });
-    ids(keymap.root);
+      return seen;
+    };
+    const root = ids(keymap.root, new Set());
+    for (const w of keymap.within ?? [])
+      for (const id of ids(w, new Set())) if (root.has(id)) throw new Error(`${JSON.stringify(id)} names a root leaf and one within an element`);
     const level = (bs: readonly Binding<C>[]): Level<C> => {
       bs.forEach((b, i) => {
         const c = pick(b.on, platform);
@@ -162,20 +169,20 @@ export class Trie<C> {
         return children.length === 0 ? [] : [[pick(b.on, platform), { label: b.label, children }]];
       });
     };
-    this.#root = level(keymap.root);
+    this.#layers = [keymap.root, ...(keymap.within ?? [])].map(level);
     this.#platform = platform;
   }
 
-  #at(path: readonly number[]): Level<C> {
+  #at(layer: number, path: readonly number[]): Level<C> {
     return path.reduce((l, i) => {
       const item = l[i]![1];
       if (!("children" in item)) throw new Error("a pending path only ever descends into scopes");
       return item.children;
-    }, this.#root);
+    }, this.#layers[layer]!);
   }
 
-  /** One keydown. A miss drops the open scope, a lone modifier doesn't; a root scope's chord pressed inside another (a key-repeating leader) restarts at that scope instead. A bare-key leader opened with Alt reads its scopes' bare chords through Alt still held, but for a key repeating. A modified leader (a bare-key one with Alt) and an open scope's keys act from an editable; a root leaf or an unmodified root chord leaves it its typing and undo. */
-  key(k: KeyInput): Step<C> {
+  /** One keydown, its target inside the `within` layers `inside` (innermost first). With no scope open the first of those layers, then the root, to bind the chord decides. A miss drops the open scope, a lone modifier doesn't; a chord opening a scope pressed inside another (a key-repeating leader) restarts at that scope instead. A bare-key root scope is reached with Alt too, and reads its scopes' bare chords through Alt still held, but for a key repeating. In an editable a root leaf and an unmodified root chord leave it its typing and undo, a local bare printable chord its typing; a modified leader and an open scope's keys act. */
+  key(k: KeyInput, inside: readonly number[]): Step<C> {
     const open = this.#pending.length > 0;
     if (k.composing) {
       this.#pending = [];
@@ -191,33 +198,42 @@ export class Trie<C> {
       this.#pending = [];
       return { kind: "closed" };
     }
+    const unmodified = !(k.ctrl || k.alt || k.meta);
     const hit = (l: Level<C>) => l.findIndex(([c]) => same(c, { key, ctrl: k.ctrl, alt: k.alt, meta: k.meta }));
-    // A bare-key root scope is reached with Alt too: in a field the bare key types.
-    const alted = (j: number) => (j >= 0 || !k.alt || k.ctrl || k.meta ? j : this.#root.findIndex(([c, item]) => "children" in item && same(c, { key })));
     const bare = (l: Level<C>) => l.findIndex(([c]) => same(c, { key }));
-    let i: number;
-    let viaAlt = false;
-    if (this.#pending.length === 0) {
-      const direct = hit(this.#root);
-      i = alted(direct);
-      viaAlt = direct < 0;
-    } else {
-      const level = this.#at(this.#pending);
+    let i = -1;
+    if (open) {
+      const level = this.#at(this.#layer, this.#pending);
       i = hit(level);
       if (i < 0 && this.#heldAlt && k.alt && !k.ctrl && !k.meta && !k.repeat) i = bare(level);
     }
     if (i < 0) {
-      const direct = hit(this.#root);
-      const r = alted(direct);
+      let fresh: [number, number, boolean] | undefined;
+      for (const layer of [...inside.map(w => w + 1), 0]) {
+        const j = hit(this.#layers[layer]!);
+        if (j >= 0) {
+          fresh = [layer, j, false];
+          break;
+        }
+      }
+      // A bare-key root scope is reached with Alt too: in a field the bare key types.
+      if (fresh === undefined && k.alt && !k.ctrl && !k.meta) {
+        const j = this.#layers[0]!.findIndex(([c, item]) => "children" in item && same(c, { key }));
+        if (j >= 0) fresh = [0, j, true];
+      }
       this.#pending = [];
-      if (!(open && r >= 0 && "children" in this.#root[r]![1])) return { kind: "pass", cancelled: open };
-      i = r;
-      viaAlt = direct < 0;
+      if (fresh === undefined) return { kind: "pass", cancelled: open };
+      const [layer, j, viaAlt] = fresh;
+      const leaf = "run" in this.#layers[layer]![j]![1];
+      if (open && leaf) return { kind: "pass", cancelled: open };
+      // At root a field keeps its typing (an unmodified chord, a leader's too) and its undo (a leaf); within an element, only its typing.
+      const fields = layer === 0 ? leaf || unmodified : unmodified && key.length === 1;
+      if (fields && k.editable) return { kind: "pass", cancelled: open };
+      this.#layer = layer;
+      this.#heldAlt = viaAlt;
+      i = j;
     }
-    const parent = this.#at(this.#pending);
-    // At root a field keeps its typing (an unmodified chord, a leader's too) and its undo (a leaf).
-    if (this.#pending.length === 0 && k.editable && ("run" in parent[i]![1] || !(k.ctrl || k.alt || k.meta))) return { kind: "pass", cancelled: open };
-    if (this.#pending.length === 0) this.#heldAlt = viaAlt;
+    const parent = this.#at(this.#layer, this.#pending);
     this.#pending.push(i);
     const sequence = this.#sequence(this.#pending);
     const item = parent[i]![1];
@@ -235,7 +251,7 @@ export class Trie<C> {
 
   #sequence(path: readonly number[]): string {
     const out: string[] = [];
-    let l = this.#root;
+    let l = this.#layers[this.#layer]!;
     for (const i of path) {
       const [c, item] = l[i]!;
       out.push(renderChord(c, this.#platform));
@@ -247,34 +263,37 @@ export class Trie<C> {
   /** The open scope's hint; `undefined` while none is open. */
   hint(): Hint | undefined {
     if (this.#pending.length === 0) return undefined;
-    const rows: HintRow[] = this.#at(this.#pending).map(([c, item]) => ({ chord: renderChord(c, this.#platform), label: item.label, scope: "children" in item }));
+    const rows: HintRow[] = this.#at(this.#layer, this.#pending).map(([c, item]) => ({ chord: renderChord(c, this.#platform), label: item.label, scope: "children" in item }));
     return { prefix: this.#sequence(this.#pending), rows };
   }
 
-  /** Every bound leaf, depth-first. */
-  help(): HelpRow[] {
-    const out: HelpRow[] = [];
+  /** Every leaf bound with focus inside the layers `inside` (innermost first), depth-first: theirs in order, then the root's, each but those under a chord a layer before it binds. */
+  #bound(inside: readonly number[]): [HelpRow, C][] {
+    const out: [HelpRow, C][] = [];
     const walk = (l: Level<C>, prefix: string) => {
       for (const [c, item] of l) {
         const chord = renderChord(c, this.#platform);
         const sequence = prefix === "" ? chord : `${prefix} ${chord}`;
         if ("children" in item) walk(item.children, sequence);
-        else out.push({ id: item.id, sequence, label: item.label });
+        else out.push([{ id: item.id, sequence, label: item.label }, item.run]);
       }
     };
-    walk(this.#root, "");
+    const claimed: Chord[] = [];
+    for (const layer of [...inside.map(w => w + 1), 0]) {
+      const l = this.#layers[layer]!;
+      walk(l.filter(([c]) => !claimed.some(o => same(o, c))), "");
+      claimed.push(...l.map(([c]) => c));
+    }
     return out;
   }
 
-  /** What the bound leaf `id` runs; `undefined` while it is unbound. */
-  command(id: string): C | undefined {
-    const find = (l: Level<C>): C | undefined => {
-      for (const [, item] of l) {
-        const hit = "children" in item ? find(item.children) : item.id === id ? item.run : undefined;
-        if (hit !== undefined) return hit;
-      }
-      return undefined;
-    };
-    return find(this.#root);
+  /** Every leaf bound with focus inside the layers `inside` (innermost first): see `key`. */
+  help(inside: readonly number[]): HelpRow[] {
+    return this.#bound(inside).map(([row]) => row);
+  }
+
+  /** What the leaf `id` runs with focus inside the layers `inside`; `undefined` while it is unbound there. */
+  command(id: string, inside: readonly number[]): C | undefined {
+    return this.#bound(inside).find(([row]) => row.id === id)?.[1];
   }
 }

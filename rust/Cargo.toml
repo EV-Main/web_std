@@ -283,7 +283,7 @@ js-sys = { version = "0.3", optional = true }
 reqwest = { version = "0.13", optional = true, default-features = false, features = ["json"] }
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
-web-sys = { version = "0.3", optional = true, features = ["Document", "Window", "HtmlDocument", "Storage", "Navigator", "Element", "HtmlElement", "TransitionEvent", "Location", "Clipboard", "HtmlTextAreaElement", "Event", "EventTarget", "KeyboardEvent", "Node", "MutationObserver", "MutationObserverInit", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior", "DomRect", "AbortController", "AbortSignal", "CustomEvent", "CustomEventInit"] }
+web-sys = { version = "0.3", optional = true, features = ["Document", "Window", "HtmlDocument", "Storage", "Navigator", "Element", "HtmlElement", "TransitionEvent", "Location", "Clipboard", "HtmlTextAreaElement", "Event", "EventTarget", "KeyboardEvent", "Node", "MutationObserver", "MutationObserverInit", "ScrollIntoViewOptions", "ScrollLogicalPosition", "ScrollBehavior", "DomRect", "AbortController", "AbortSignal", "CustomEvent", "CustomEventInit", "ShadowRoot"] }
 
 [dev-dependencies]
 ev_lib = { path = ".", features = ["alerts", "architecture", "keymap", "uikit_dioxus", "uikit_leptos", "analytics", "error_monitoring", "experiments", "settings", "settings_drift", "types", "i18n", "ts_gen", "api", "api_docs", "api_ws", "api_gen", "sqlite", "views", "views_dioxus"] }

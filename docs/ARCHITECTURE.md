@@ -237,6 +237,10 @@ the full list is in [`ts/uikit/README.md`](../ts/uikit/README.md#limitations).
 
 ### Invariants
 
+- **A command binds into the keymap; a widget's own navigation reads `KeyInput`.** Anything with an
+  id, a label and a place in help (a composer's Ctrl+Enter, an editor's Ctrl+B) is a `use_binding`
+  leaf, within its element when it is the element's; Roving, Select, Slider, Command, Carousel and
+  `enter_sends` keep their keys, which are behaviour and not commands.
 - **The core is DOM-free and framework-free.** No `dioxus`, `leptos` or `web_sys`
   under `rust/src/ui/uikit/core/`. Keys arrive as a `keymap::KeyInput` (each port has
   `From<&its event>`); anything needing a clock takes `now_ms`; document order
@@ -273,21 +277,34 @@ the full list is in [`ts/uikit/README.md`](../ts/uikit/README.md#limitations).
 
 Scoped keybinds — the `keymap` Cargo feature (`ev_lib::keymap`) and `@evinvest/keymap`. One model
 for every surface that claims keys: the uikit (⌘K, the `Hotbar`, the TS `KeymapProvider`), tilers,
-and the apps behind a leader.
+the apps behind a leader, and a component's own commands (an editor's Ctrl+B) in its element's layer.
 
 ```
-Keymap<C> { root: [Binding] }        Binding { on: Trigger{other, mac}, node }
-                                     node: Run { id, command: C } | Scope { label, children }
-        │ Trie::new(keymap, platform, available)    a leader is a root Scope;
-        ▼                                           unavailable leaves and emptied scopes drop out
-Trie<C> ── key(KeyInput) ─▶ Step: Pass{cancelled} · Opened · Closed · Held · Run{command, sequence}
-        ├─ hint()  ─▶ Hint { prefix, rows: [{chord, label, scope}] }   the open scope (which-key)
-        ├─ help()  ─▶ [HelpRow { id, sequence, label }]                 every bound leaf
-        └─ command(id) ─▶ C                                             a bound leaf, by id
+Keymap<C> { root: [Binding], within: [[Binding]] }   Binding { on: Trigger{other, mac}, node }
+                │                                    node: Run { id, command: C } | Scope { label, children }
+                │                                    within[i]: the layer of one element
+                │ Trie::new(keymap, platform, available)    a leader is a root Scope;
+                ▼                                           unavailable leaves and emptied scopes drop out
+Trie<C> ── key(KeyInput, inside) ─▶ Step: Pass{cancelled} · Opened · Closed · Held · Run{command, sequence}
+        ├─ hint()          ─▶ Hint { prefix, rows: [{chord, label, scope}] }   the open scope, in its layer
+        ├─ help(inside)    ─▶ [HelpRow { id, sequence, label }]   the inside layers' leaves, then root's not shadowed
+        └─ command(id, inside) ─▶ C                               a bound leaf, by id
+
+inside: the layers whose element holds the keydown's target (or focus), innermost first
+
+   ┌ root ───────────────────────────────┐
+   │ Ctrl+K palette   Alt+S leader …      │   target outside the editor: root decides
+   │   ┌ within[0]: editor ───────────┐  │
+   │   │ Ctrl+K link  Ctrl+Enter save │  │   target inside: within[0] first, its Ctrl+K
+   │   │ Esc drop                     │  │   shadows the palette; the leader still opens
+   │   └──────────────────────────────┘  │
+   └──────────────────────────────────────┘
 ```
 
 A host owns what a keymap opens beyond its scopes (tilers' help aimed at a pane, the provider's
-help dialog) and calls the trie for the rest. A leaf's `id` is what names it to anything that
+help dialog) and calls the trie for the rest, telling it which layers hold the keydown (`inside`): which
+layers are bound is the page's to know, not the keydown's, so `inside` is an argument and not a field
+of `KeyInput`. A leaf's `id` is what names it to anything that
 reaches it without its keys: a control showing its keycaps, an agent listing and running what is
 bound (the uikit's `useKeymap`). It is not the label, which changes with the language. No deps; with `wasm` the crate reads a
 `KeyboardEvent` into a `KeyInput` and the platform from `navigator`. The TS twin is hand-written:
@@ -306,9 +323,18 @@ behaviour both suites run.
   same-origin frame while it or a frame nested in it holds focus); what it leaves reaches them
   untouched. A key from a frame counts as aimed at an editable: the frame's app keeps its root
   chords. A cross-origin frame's keys are its own.
+- **A keymap has layers.** Besides the root, a layer belongs to an element and holds only while the
+  keydown's target is inside it. With no scope open, the layers holding the target are tried
+  innermost first, then the root; the first to bind the chord decides, so an inner chord shadows the
+  same chord further out only inside its element (an editor's Ctrl+K links there and opens the
+  palette elsewhere). A pending scope remembers its layer. Reaching a bare-key root scope through
+  Alt is the root's alone.
 - **A leader opens from anywhere, a field included, and an open scope's next key is the keymap's**
   (kept from the field, so it is not typed). **A root leaf never acts from an editable**: typing
-  and text undo stay the browser's. A key during IME composition never acts and closes the open
+  and text undo stay the browser's. **A local chord acts from an editable inside its element**,
+  unless it is a bare printable character (no Ctrl, Alt or Meta): that types, and the key does not
+  fall through to outer layers. The element's owner knows its fields, so its modified chords and
+  named keys (Enter, Esc, Tab, arrows) are its own to claim. A key during IME composition never acts and closes the open
   scope. The cost: on macOS, ⌥S inside a field opens the leader instead of typing `ß`.
 - **Which key was pressed:** `key` when it is one printable ASCII char (letter case from Shift
   alone, so CapsLock is ignored); else `key` when it names a key (`Escape`, `ArrowUp`); else the
@@ -322,8 +348,11 @@ behaviour both suites run.
   writes back only while the state is still the value it left, and rejects otherwise: a rejection
   drops the whole history, which no longer describes the page. Only a reversible change pushes one.
 - **A keymap resolves or panics.** A chord bound twice in one scope (a leader colliding with a root
-  chord among them), a chord naming no key a keydown normalizes to, or one id on two leaves (bound
-  or not) fails resolution.
+  chord among them), a chord naming no key a keydown normalizes to, one id on two leaves of the root
+  or of one layer (bound or not), or a layer's id naming a root leaf fails resolution. An id may
+  repeat across layers: they are instances of one component (two composers on a page).
+- **A key is what the layout sends.** Nothing reads `KeyboardEvent.code` but `KeyInput::normalized`
+  and the two conversions into a `KeyInput`; v_flakes' clippy config denies it everywhere else.
 - **Anything a key runs is reachable by id.** Every leaf declares one, stable across releases and
   languages; running a bound leaf by id does what its keys do.
 
@@ -399,9 +428,11 @@ Microfrontend producers — the `mfe` Cargo feature (`ev_lib::mfe`, wasm-only, D
 instance: the host's locale as a `Translator`, and `Hosted`, the element it is mounted into. What
 the app hands the host goes through `Hosted` as the host-contract events:
 
-- `dispatch_keymap(binding, run)` — `ev:keymap`: the binding joins the page's one keymap, under the
-  scope the host gives the element, until the returned `Bound` drops (its `AbortSignal` aborts).
-  The host names each leaf `<tag>/<id>`.
+- `dispatch_keymap(binding, within, run)` — `ev:keymap`: the binding joins the page's one keymap,
+  under the scope the host gives the element, or with `within` (`detail.within`, an element inside
+  this one) as that element's layer, until the returned `Bound` drops (its `AbortSignal` aborts).
+  The host names each leaf `<tag>/<id>`, and refuses a `within` outside the element. An element has
+  no shadow root, so a keydown's `composedPath` reaches it.
 - `dispatch_undo(label, undo, redo)` — `ev:undo`: an entry for the page's one undo history; an
   `Err` from either future rejects it.
 

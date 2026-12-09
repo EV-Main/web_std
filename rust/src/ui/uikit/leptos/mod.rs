@@ -137,4 +137,7 @@ pub use workspace_tabs::{WorkspaceTab, WorkspaceTabs};
 
 pub use crate::ui::uikit::core::toggle_classes;
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-pub use crate::ui::{keymap::page::Leaf, uikit::host::write_clipboard};
+pub use crate::ui::{
+	keymap::page::{Leaf, Where},
+	uikit::host::write_clipboard,
+};

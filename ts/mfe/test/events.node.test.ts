@@ -287,6 +287,19 @@ describe('ev:keymap and ev:undo, read as untrusted', () => {
     expect(keymapDetail(from(KEYMAP_EVENT, { binding, signal }))).toEqual({ binding, signal });
   });
 
+  it('reads a binding within an element inside the dispatching one, and throws on one outside it', () => {
+    const binding = { on: { key: 'b', ctrl: true }, id: 'bold', run: { label: 'Bold', run() {} } };
+    const inner = { nodeType: 1 };
+    const within = (w: unknown) => {
+      const e = new CustomEvent(KEYMAP_EVENT, { detail: { binding, signal, within: w } });
+      Object.defineProperty(e, 'target', { value: { localName: 'mfe-x', contains: (n: unknown) => n === inner } });
+      return e;
+    };
+    expect(keymapDetail(within(inner))).toEqual({ binding, signal, within: inner });
+    for (const w of [{ nodeType: 1 }, { nodeType: 3 }, 'div', null])
+      expect(() => keymapDetail(within(w))).toThrow(/<mfe-x>'s ev:keymap: within is an element inside it/);
+  });
+
   it('throws on a malformed one, naming the element', () => {
     for (const detail of [
       null,
