@@ -81,12 +81,16 @@ pub use codegen::ts_gen;
 // crate; re-export so the in-crate `crate::cn` path keeps resolving.
 #[cfg(any(feature = "uikit_dioxus", feature = "uikit_leptos"))]
 pub use ev_lib_classes::cn;
+#[cfg(feature = "accounts")]
+pub use kernel::accounts;
 #[cfg(feature = "architecture")]
 pub use kernel::architecture;
 #[cfg(feature = "i18n")]
 pub use kernel::i18n;
 #[cfg(feature = "types")]
 pub use kernel::types;
+#[cfg(all(feature = "accounts_server", not(target_arch = "wasm32")))]
+pub use ops::accounts as accounts_server;
 #[cfg(all(feature = "alerts", not(target_arch = "wasm32")))]
 pub use ops::alerts;
 #[cfg(any(feature = "api", feature = "api_docs", feature = "api_gen"))]

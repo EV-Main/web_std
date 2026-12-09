@@ -1,5 +1,6 @@
 #![feature(default_field_values)]
 
+mod accounts;
 mod alerts;
 mod analytics;
 mod api;

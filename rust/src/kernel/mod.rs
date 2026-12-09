@@ -1,5 +1,8 @@
 //! I/O-free domain vocabulary every other scope may build on (docs/ARCHITECTURE.md, "Scopes").
 
+#[cfg(feature = "accounts")]
+pub mod accounts;
+
 #[cfg(feature = "architecture")]
 pub mod architecture;
 

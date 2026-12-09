@@ -1,5 +1,8 @@
 //! Running a service: settings, error monitoring, telemetry, alerts (docs/ARCHITECTURE.md, "Scopes").
 
+#[cfg(all(feature = "accounts_server", not(target_arch = "wasm32")))]
+pub mod accounts;
+
 #[cfg(any(feature = "api", feature = "api_docs", feature = "api_gen"))]
 pub mod api;
 

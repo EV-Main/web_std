@@ -53,7 +53,7 @@ ev_lib = { version = "0.31", default-features = false, features = ["architecture
                ▼                    ▼                       ▼     ts: analytics, experiments,
                                                                       settings, error-monitoring, api, views
            ┌──────────────────────────────────────────────────┐
-           │ kernel   architecture · i18n · types   (I/O-free)│   ts: architecture, i18n
+           │ kernel   architecture · i18n · types · accounts  │   ts: architecture, i18n
            └──────────────────────────────────────────────────┘
  codegen   ts_gen — build-time only, reached by no scope
  tooling   ts: figma-render — test-time only, no Rust twin
@@ -519,6 +519,40 @@ decide what of that stands.
 - **No statement goes unrecorded.** A pooled connection is bound to the task that takes it, before
   it is handed over and after its queue has run. An unbound connection's statement on a table is
   refused.
+
+## The `accounts` library
+
+What every service with accounts would otherwise write again: `accounts` (kernel) names who a person is to a
+service and what an account control shows of them; `accounts_server` (`ev_lib::accounts_server`, native) is the
+protocol that proves and keeps it.
+
+```
+browser ─login/{p}─▶ SignIn ─PKCE+state+nonce─▶ provider ─code─▶ SignIn::finish ─Proven─▶ the service's directory
+                     (Transaction in the Store)                                            │ who it is to the service,
+                                                                                           ▼ whether its grant is kept
+cookie ◀─ Sessions (id → the service's payload, csrf) ◀──────────────────────── account ◀──┤
+                                                                                           ▼
+tool ─401 discovery─▶ cli: Ask → Codes (one-time, replay ends what it opened) → session    Custody<P: Delegates>
+                                                                                  sealed under (provider, subject, account, slot)
+                                                                                  refreshed ahead, one Flight per grant, written
+                                                                                  over the refresh token it spent (Grants::swap)
+```
+
+A standalone service mounts it whole (`Accounts`: routes under `/auth`, `gate` for its own); one with policy of its
+own (concierge) mounts the pieces. Only a provider whose grant is kept implements `Delegates`, so only it has a
+custody. The stores are a port: in-process, SQLite (a file of the service's), Redis; a service brings its own
+`Grants` where its accounts live.
+
+### Invariants
+
+- **Protocol in the library, meaning in the service.** Who an identity is, what a session holds and who may be
+  handed a token are the service's, through its directory, its payload and its own policy; nothing here decides them.
+- **A token never reaches a browser.** Sessions hold an opaque id; a grant's tokens leave only to the service that
+  keeps it.
+- **Sealed at rest, under its binding.** A sealed value opens only with the binding it was sealed under: a blob moved
+  to another row, account or slot does not open.
+- **One refresh in flight per grant.** A provider rotates the refresh token: a second use breaks the grant.
+- **A grant or session that does not open is an error,** never read as absent or as another state.
 
 ## Generated TypeScript — `ts_gen`
 

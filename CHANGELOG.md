@@ -21,10 +21,23 @@ Rust crate and its TypeScript mirror at once.
 
 ## [Unreleased]
 
+### Added
+
+- **`accounts` and `accounts_server`** (`ev_lib` 0.36.1): the protocol of accounts every service
+  repeated, moved out of concierge (docs/ARCHITECTURE.md, "The `accounts` library"). `accounts`:
+  `Provider`, `Identity`, `ConnectionState`, `AccountView`. `accounts_server`: `GitHub` and `Google`
+  (`Proven`, `ProviderError` refused vs. unavailable), `SignIn` (the transaction, `landing`),
+  `Custody` over a service's `Grants` (sealed, refreshed ahead under a `Flights` single flight,
+  written over the token it spent), `Sessions` with `Cookies` and `Csrf` (double-submit or a
+  `Strict` cookie) and write-ahead renewal, `cli` (both halves of RFC 8252), `Seal`/`Binding`,
+  `random`/`s256`/`same`, and `Accounts`, the router a standalone service mounts. Stores:
+  `store::Memory`, `Sqlite` (`accounts_sqlite`), `Redis` (`accounts_redis`); `accounts_test`:
+  `StandIn`, a GitHub for a service's suites.
+
 ### Breaking
 
 - **`AccountMenu` takes an `AccountView`, and has Rust twins** (`@evinvest/uikit` 0.38,
-  `ev_lib` 0.37). `account` is the generated `AccountView` (`ev_lib::accounts`): signed out,
+  `ev_lib` 0.36.1). `account` is the generated `AccountView` (`ev_lib::accounts`): signed out,
   the trigger reads "Sign in" and the menu holds a "Sign in with <Provider>" entry per offer;
   signed in, `manage` replaces `manageHref`, `handle` replaces `email`, and a row per
   connection says whether it is usable ("Connected as @login"), or why not (linked: signs in,
