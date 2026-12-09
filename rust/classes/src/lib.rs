@@ -7,6 +7,7 @@
 mod accent;
 mod accordion;
 mod account_list;
+mod account_menu;
 mod account_settings_dialog;
 mod alert;
 mod alert_dialog;
@@ -97,6 +98,7 @@ mod workspace_tab;
 pub use accent::*;
 pub use accordion::*;
 pub use account_list::*;
+pub use account_menu::*;
 pub use account_settings_dialog::*;
 pub use alert::*;
 pub use alert_dialog::*;

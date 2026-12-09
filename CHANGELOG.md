@@ -23,6 +23,21 @@ Rust crate and its TypeScript mirror at once.
 
 ### Breaking
 
+- **`AccountMenu` takes an `AccountView`, and has Rust twins** (`@evinvest/uikit` 0.38,
+  `ev_lib` 0.37). `account` is the generated `AccountView` (`ev_lib::accounts`): signed out,
+  the trigger reads "Sign in" and the menu holds a "Sign in with <Provider>" entry per offer;
+  signed in, `manage` replaces `manageHref`, `handle` replaces `email`, and a row per
+  connection says whether it is usable ("Connected as @login"), or why not (linked: signs in,
+  grants nothing; revoked; expired) with its `connect` link to fix it and its `manage` link.
+  `switchHref` is optional (a standalone service has no account chooser). `profile.tabsLabel`
+  is `labels.tabs`; every string is an `ACCOUNT_MENU_LABELS` entry, `{provider}`/`{login}`
+  filled in. `AccountView`, `SignedIn`, `Connection`, `Offer`, `Provider` and `Broken` are
+  exported as types. `uikit_dioxus` and `uikit_leptos` gain `AccountMenu` with its profile
+  form (`AccountMenuProfile`, `AccountMenuTab`, `AccountMenuLanguage`,
+  `AccountMenuDarkTheme`, `AccountMenuColorTheme`); their `groups` is markup. The slots
+  `account-menu-trigger` (now an inner wrapper of the trigger button, `data-state` signed-in or
+  signed-out), `-card`, `-tabs` and the new `account-menu-connection` are `Slot`s.
+
 - **A keymap has layers** (`ev_lib` 0.36, `@evinvest/keymap` 0.2, `@evinvest/mfe` 0.7,
   `@evinvest/uikit` 0.37). Besides the root, `Keymap.within` holds a layer per element, holding
   while a keydown's target is inside it: innermost first, then the root, the first to bind a chord

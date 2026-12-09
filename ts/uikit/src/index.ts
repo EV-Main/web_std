@@ -728,6 +728,7 @@ export type {
   AccountMenuProps,
   AccountMenuTab,
 } from "./components/shell/account-menu";
+export type { AccountView, Broken, Connection, Offer, Provider, SignedIn } from "./generated/account-menu";
 
 export { MobileAppBar } from "./components/shell/mobile-app-bar";
 export type { MobileAppBarBack, MobileAppBarLabels, MobileAppBarProps } from "./components/shell/mobile-app-bar";

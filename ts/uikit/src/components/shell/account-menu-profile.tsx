@@ -15,6 +15,23 @@ import {
 } from "../atomic/dropdown-menu";
 import { Switch } from "../atomic/switch";
 import { UiIcon } from "../../icons/ui-icons";
+import {
+  ACCOUNT_MENU_CARD,
+  ACCOUNT_MENU_CARD_AVATAR,
+  ACCOUNT_MENU_CARD_CHEVRON,
+  ACCOUNT_MENU_CARD_INITIAL,
+  ACCOUNT_MENU_CARD_ITEM,
+  ACCOUNT_MENU_CARD_NAME,
+  ACCOUNT_MENU_CARD_PLAN,
+  ACCOUNT_MENU_CARD_TEXT,
+  ACCOUNT_MENU_ROW_LABEL,
+  ACCOUNT_MENU_ROW_SWITCH,
+  ACCOUNT_MENU_ROW_VALUE,
+  ACCOUNT_MENU_TAB,
+  ACCOUNT_MENU_TAB_SELECTED,
+  ACCOUNT_MENU_TAB_UNSELECTED,
+  ACCOUNT_MENU_TABS,
+} from "../../generated/account-menu";
 
 export interface AccountMenuTab {
   id: string;
@@ -29,8 +46,6 @@ export interface AccountMenuProfile {
   /** Makes the card a menu item that runs this and closes the menu, e.g. to open the account settings. */
   onOpenProfile?: () => void;
   tabs?: readonly AccountMenuTab[];
-  /** Names the tab row for assistive tech. Default `"Sections"`. */
-  tabsLabel?: string;
   /** Current tab id (controlled). */
   tab?: string;
   onTabChange?: (id: string) => void;
@@ -58,12 +73,12 @@ export function ProfileTabs({
   tabs,
   value,
   onChange,
-  label = "Sections",
+  label,
 }: {
   tabs: readonly AccountMenuTab[];
   value: string;
   onChange: (id: string) => void;
-  label?: string | undefined;
+  label: string;
 }) {
   const move = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -78,7 +93,7 @@ export function ProfileTabs({
     e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="menuitemradio"]')[target]?.focus();
   };
   return (
-    <div role="group" aria-label={label} data-slot="account-menu-tabs" className="flex border-b border-border-subtle">
+    <div role="group" aria-label={label} data-slot="account-menu-tabs" className={ACCOUNT_MENU_TABS}>
       {tabs.map((t, i) => {
         const selected = t.id === value;
         return (
@@ -90,10 +105,7 @@ export function ProfileTabs({
             tabIndex={-1}
             onClick={() => onChange(t.id)}
             onKeyDown={(e) => move(e, i)}
-            className={cn(
-              "-mb-px h-(--control-h-sm) flex-1 border-b px-3 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              selected ? "border-primary text-ink" : "border-transparent text-ink-mid hover:text-ink",
-            )}
+            className={cn(ACCOUNT_MENU_TAB, selected ? ACCOUNT_MENU_TAB_SELECTED : ACCOUNT_MENU_TAB_UNSELECTED)}
           >
             {t.label}
           </button>
@@ -116,26 +128,26 @@ export function ProfileCard({
 }) {
   const content = (
     <>
-      <Avatar className="size-14 shrink-0 rounded-full">
-        <AvatarFallback className="font-serif text-h2 font-light text-ink">{initials.slice(0, 1)}</AvatarFallback>
+      <Avatar className={ACCOUNT_MENU_CARD_AVATAR}>
+        <AvatarFallback className={ACCOUNT_MENU_CARD_INITIAL}>{Array.from(initials)[0]}</AvatarFallback>
       </Avatar>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-body font-medium text-ink">{name}</span>
-        {plan && <span className="text-caption text-ink-soft">{plan}</span>}
+      <span className={ACCOUNT_MENU_CARD_TEXT}>
+        <span className={ACCOUNT_MENU_CARD_NAME}>{name}</span>
+        {plan && <span className={ACCOUNT_MENU_CARD_PLAN}>{plan}</span>}
       </span>
-      {onOpen && <UiIcon name="chevron-right" className="size-4 text-ink-soft" />}
+      {onOpen && <UiIcon name="chevron-right" className={ACCOUNT_MENU_CARD_CHEVRON} />}
     </>
   );
   if (!onOpen) {
     return (
-      <div data-slot="account-menu-card" className="flex w-full items-center gap-2.5 p-2">
+      <div data-slot="account-menu-card" className={ACCOUNT_MENU_CARD}>
         {content}
       </div>
     );
   }
   // A real menu item: it joins the arrow-key order and closes the menu, so a dialog opened from it is not left under the menu.
   return (
-    <DropdownMenuItem data-slot="account-menu-card" className="h-auto gap-2.5 p-2" onClick={onOpen}>
+    <DropdownMenuItem data-slot="account-menu-card" className={ACCOUNT_MENU_CARD_ITEM} onClick={onOpen}>
       {content}
     </DropdownMenuItem>
   );
@@ -151,7 +163,7 @@ export function ProfileSettingRows({ profile }: { profile: AccountMenuProfile })
       {language && (
         <DropdownMenuItem onClick={() => language.onSelect?.()}>
           {icons?.language}
-          <span className="flex-1">{language.label}</span>
+          <span className={ACCOUNT_MENU_ROW_LABEL}>{language.label}</span>
           <Badge>{language.value}</Badge>
         </DropdownMenuItem>
       )}
@@ -162,17 +174,17 @@ export function ProfileSettingRows({ profile }: { profile: AccountMenuProfile })
           onClick={() => darkTheme.onCheckedChange(!darkTheme.checked)}
         >
           {icons?.darkTheme}
-          <span className="flex-1">{darkTheme.label}</span>
+          <span className={ACCOUNT_MENU_ROW_LABEL}>{darkTheme.label}</span>
           {/* Presentational: the row is the control, so the switch stays out of the tab order. */}
-          <Switch checked={darkTheme.checked} tabIndex={-1} aria-hidden className="pointer-events-none" />
+          <Switch checked={darkTheme.checked} tabIndex={-1} aria-hidden className={ACCOUNT_MENU_ROW_SWITCH} />
         </DropdownMenuItem>
       )}
       {colorTheme && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             {icons?.colorTheme}
-            <span className="flex-1">{colorTheme.label}</span>
-            {currentColor && <span className="text-body-s text-ink-soft">{currentColor}</span>}
+            <span className={ACCOUNT_MENU_ROW_LABEL}>{colorTheme.label}</span>
+            {currentColor && <span className={ACCOUNT_MENU_ROW_VALUE}>{currentColor}</span>}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={colorTheme.value} onValueChange={colorTheme.onValueChange}>

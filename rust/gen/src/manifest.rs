@@ -15,6 +15,10 @@ pub fn uikit() -> Vec<(&'static str, Vec<Ts>)> {
 		("slot", vec![union::<Slot>("DATA_SLOTS", "DataSlot")]),
 		("icons", vec![union::<Icon>("ICON_NAMES", "IconName"), icons()]),
 		("footer", vec![Ts::types::<(FooterLinkGroup, FooterLink, FooterOffice)>()]),
+		(
+			"account-menu",
+			vec![labels::<AccountMenuLabels>("ACCOUNT_MENU_LABELS"), Ts::types::<ev_lib::accounts::AccountView>()],
+		),
 		("popover-form", vec![labels::<PopoverFormLabels>("POPOVER_FORM_LABELS")]),
 		("key-help", vec![labels::<KeyHelpLabels>("KEY_HELP_LABELS")]),
 		("key-value", vec![labels::<KeyValueLabels>("KEY_VALUE_LABELS")]),

@@ -50,6 +50,7 @@ const PARITY_ONLY: &[(&str, fn() -> AnyView)] = &[
 	("CommandParts", p_command_parts), ("CommandSiblings", p_command_siblings),
 	("SelectSiblings", p_select_siblings), ("DialogSiblings", p_dialog_siblings), ("PopupSiblings", p_popup_siblings), ("MenuSiblings", p_menu_siblings),
 	("KeyHint", p_key_hint), ("KeyHelp", p_key_help), ("PageKeys", p_page_keys),
+	("AccountMenuSignedOut", p_account_menu_signed_out), ("AccountMenu", p_account_menu), ("AccountMenuProfile", p_account_menu_profile),
 ];
 
 // ── Tier A — static ────────────────────────────────────────────────────────
@@ -2413,7 +2414,8 @@ fn p_page_keys() -> AnyView {
 			meta: false,
 		}
 			.into() />
-	}.into_any()
+	}
+	.into_any()
 }
 
 fn p_key_help() -> AnyView {
@@ -2430,6 +2432,109 @@ fn p_key_help() -> AnyView {
 				row("command-palette", "Ctrl+K", "Command palette"),
 				row("home", "Space G H", "Go home"),
 			]
+		/>
+	}
+	.into_any()
+}
+
+fn p_account_menu_signed_out() -> AnyView {
+	use ev_lib::accounts::{AccountView, Offer, Provider};
+	let offer = |provider, href: &str| Offer { provider, href: href.into() };
+	view! {
+		<AccountMenu
+			account=AccountView::SignedOut {
+				sign_in: vec![
+					offer(Provider::GitHub, "/auth/github"),
+					offer(Provider::Google, "/auth/google"),
+				],
+			}
+			on_sign_out=Callback::new(|_| {})
+			default_open=true
+		/>
+	}
+	.into_any()
+}
+
+fn p_account_menu() -> AnyView {
+	use ev_lib::accounts::{AccountView, Broken, Connection, ConnectionState, Provider, SignedIn};
+	let connection = |provider, login: Option<&str>, state| Connection {
+		provider,
+		login: login.map(Into::into),
+		state,
+		manage: Some("https://github.com/settings/installations/7".into()),
+		connect: Some("/auth/github?grant".into()),
+	};
+	view! {
+		<AccountMenu
+			account=AccountView::SignedIn(SignedIn {
+				name: Some("Ada Lovelace".into()),
+				handle: "@ada".into(),
+				manage: Some("https://id.example.com".into()),
+				connections: vec![
+					connection(Provider::GitHub, Some("ada"), ConnectionState::Active),
+					connection(Provider::Google, None, ConnectionState::Linked),
+					connection(Provider::GitHub, Some("ada-work"), ConnectionState::Broken(Broken::Revoked)),
+					connection(Provider::GitHub, Some("ada-old"), ConnectionState::Broken(Broken::Expired)),
+				],
+			})
+			switch_href="/auth/login?prompt=select_account"
+			groups=|| view! { <DropdownMenuItem>"Billing"</DropdownMenuItem> }
+			on_sign_out=Callback::new(|_| {})
+			default_open=true
+		/>
+	}
+	.into_any()
+}
+
+fn p_account_menu_profile() -> AnyView {
+	use ev_lib::accounts::{AccountView, SignedIn};
+	let profile = AccountMenuProfile {
+		plan: Some("Free".into()),
+		on_open_profile: Some(Callback::new(|_| {})),
+		tabs: vec![
+			AccountMenuTab {
+				id: "profile".into(),
+				label: "Profile".into(),
+				content: None,
+			},
+			AccountMenuTab {
+				id: "notes".into(),
+				label: "Notifications".into(),
+				content: Some(ViewFn::from(|| view! { <p>"No news"</p> })),
+			},
+		],
+		language: Some(AccountMenuLanguage {
+			label: "Language".into(),
+			value: Signal::stored("EN".into()),
+			on_select: None,
+			icon: None,
+		}),
+		dark_theme: Some(AccountMenuDarkTheme {
+			label: "Dark theme".into(),
+			checked: Signal::stored(true),
+			on_checked_change: Callback::new(|_| {}),
+			icon: None,
+		}),
+		color_theme: Some(AccountMenuColorTheme {
+			label: "Color theme".into(),
+			value: Signal::stored("teal".into()),
+			options: vec![("system".into(), "System".into()), ("teal".into(), "Teal".into())],
+			on_value_change: Callback::new(|_| {}),
+			icon: None,
+		}),
+		..Default::default()
+	};
+	view! {
+		<AccountMenu
+			account=AccountView::SignedIn(SignedIn {
+				name: None,
+				handle: "jane@example.com".into(),
+				manage: None,
+				connections: Vec::new(),
+			})
+			on_sign_out=Callback::new(|_| {})
+			default_open=true
+			profile=profile
 		/>
 	}
 	.into_any()

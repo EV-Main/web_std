@@ -1,4 +1,5 @@
 pub(super) mod account_list;
+pub(super) mod account_menu;
 pub(super) mod account_settings_dialog;
 pub(super) mod aside;
 pub(super) mod auth_wall;

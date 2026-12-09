@@ -1,7 +1,4 @@
 export const TS_ONLY_SLOTS = [
-  "account-menu-card",
-  "account-menu-tabs",
-  "account-menu-trigger",
   "animated-number",
   "animated-number-digit",
   "animated-number-part",

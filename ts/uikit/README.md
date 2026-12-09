@@ -359,7 +359,7 @@ tab bar under it on a phone, one page inset and title scale, and the motion
 between screens. It knows nothing about routes, roles or data: the nav is a
 list you build, visibility is a list you filter, and the router comes in as two
 props. TS-only (see [Limitations](#limitations)), except `TopBar`,
-`SystemBanner` and `SectionLabel`, which have Dioxus twins.
+`SystemBanner`, `SectionLabel` and `AccountMenu`, which have Rust twins.
 
 ```tsx
 // app/(app)/layout.tsx — the layout stays a Server Component; the nav is a client leaf
@@ -511,9 +511,13 @@ export function Nav() {
   ↑↓ list runs through all, ↵ runs the row, a `disabled` row's reason takes
   the verb's place in the footer. Folds, use counts and recent searches are kept
   in `localStorage` (`ev-find`). `on` binds it under the leader.
-- **`AccountMenu`** `{ account: { name?, email }, manageHref?, switchHref,
-  groups?: NavGroup[], onSignOut, linkComponent?, labels: { trigger, manage,
-  switchAccount, signOut } }` — an initials avatar opening the menu.
+- **`AccountMenu`** `{ account: AccountView, switchHref?, groups?: NavGroup[],
+  onSignOut, linkComponent?, profile?, labels }` — `AccountView` is generated from
+  `ev_lib::accounts`. Signed in, an initials avatar opening the menu, with a row
+  per connection: "Connected as @login", or why it cannot be used (linked,
+  revoked, expired) with its `connect` and `manage` links. Signed out, a "Sign
+  in" trigger with a "Sign in with <Provider>" entry per offer. Labels default
+  to `ACCOUNT_MENU_LABELS`; `{provider}` and `{login}` are filled in.
 - **`PageFrame`** `{ title?, description?, eyebrow?, actions?, appBar?,
   width: "full" | "content", breakpoint }`, with **`PageHeading`** and
   **`SectionLabel`** (`tone: "muted" | "accent"`). With an `appBar` the heading
@@ -539,15 +543,16 @@ between them finds who they are and how to leave in the same place:
 
 ```
 [start: app switcher or service name]        [end: service stats…]  [AccountMenu]
-AccountMenu: name / email · Manage account · ── service groups ── · Switch account · Sign out
+AccountMenu: name / handle · Manage account · ── connections ── · ── service groups ── · Switch account · Sign out
 ```
 
 - The bar is utility only; product nav stays in the rail.
 - The kit owns the fixed parts and their order. A service adds stats before the
   `AccountMenu` and `groups` inside it — it never reorders or drops the rest.
-- Data is the host's: each service reads its own session and passes `account`;
-  `manageHref` is the identity provider's account center, `switchHref` the
-  sign-in that shows the account chooser.
+- Data is the host's: each service reads its own session and passes `account`
+  (an `AccountView`); its `manage` is the identity provider's account center,
+  `switchHref` the sign-in that shows the account chooser, absent for a
+  standalone service.
 - A surface that cannot take the kit (the cabinet's public chip) hand-writes the
   same order.
 
@@ -783,11 +788,11 @@ the cell says so.
   / `Forbidden` / `ServerError` presets (404 / 403 / 500). The kit ships no
   artwork: `Logo` masks whatever `--brand-mark` / `--brand-aspect` the consumer
   declares beside the palette, and the status pages use it for their mark.
-- **App shell — TS-only (11):** app-shell, shell-nav, bottom-tab-bar,
-  nav-badge (`NavBadge` / `NavDot`), account-menu, mobile-app-bar, page-frame
+- **App shell — TS-only (10):** app-shell, shell-nav, bottom-tab-bar,
+  nav-badge (`NavBadge` / `NavDot`), mobile-app-bar, page-frame
   (`PageFrame` / `PageHeading`), section-nav, resource-error, settled, find — see
-  [App shell](#app-shell). `TopBar`, `SystemBanner` and `SectionLabel` have
-  Dioxus twins (next item).
+  [App shell](#app-shell). `TopBar`, `SystemBanner`, `SectionLabel` and
+  `AccountMenu` have Rust twins (next item).
 - **Composed parts — Rust and TS:** the class strings live once in
   `rust/classes/src/<name>.rs`, and `nix run .#gen` writes them to
   `ts/uikit/src/generated/<name>.ts`.
@@ -798,7 +803,7 @@ the cell says so.
     `AccountSettingsDialog`, `ConfirmDialog` (async confirm), `AccountList` /
     `AccountListItem`, `PopoverForm`, `CommandPalette` and
     `useCommandPaletteShortcut` (Rust: `use_command_palette_shortcut`);
-  - *header and asides:* `TopBar`, `SmartHeader` (`default`, `collapsed`,
+  - *header and asides:* `TopBar`, `AccountMenu` and its profile form, `SmartHeader` (`default`, `collapsed`,
     `banner`, `search`), `HeaderBalance`, `HeaderSearch`, `NotificationBell`,
     `AsideHeader`, `AsideRail`, `AsidePanel` (`docked` or `overlay`);
   - *AI chat:* `ChatMessage`, `ChatBubble` (`streaming` shows a caret),
@@ -806,8 +811,8 @@ the cell says so.
     (the "thinking" indicator).
 - **Composed parts — TS-only:** `AnimatedNumber` / `useCountTween`,
   `ChatPanel`, `ChatDock`, `ChatStreamText` (pass the whole growing string; only
-  the new words fade in), the `AppShell` `aside` slot, and the profile form on
-  `AccountMenu`. How the Rust twins differ is in [Limitations](#limitations).
+  the new words fade in) and the `AppShell` `aside` slot. How the Rust twins
+  differ is in [Limitations](#limitations).
 
 ### Variant vocabulary
 
@@ -973,6 +978,11 @@ measuring needs host-only `web-sys`). Known gaps:
   `max-h-*` on `DrawerContent` and let the body scroll by itself.
 - **sidebar:** the mobile-sheet integration, cookie persistence, and keyboard
   shortcut are omitted.
+- **account menu:** the Rust `groups` is markup (the ports have no nav model),
+  each profile row carries its own `icon` where TS takes `icons`, a tab's
+  `label` is text, and the content hangs from the trigger's end inline
+  (`ACCOUNT_MENU_ALIGN_END`). Leptos reads `account` once: a changed
+  `AccountView` renders a new menu.
 - **footer:** brings no content of its own — every string, the mark and the
   lock-up are the caller's, and each column renders only when it has content.
   The lock-up is composed from `mark` + `brand` (display family) + `tagline`,
@@ -980,7 +990,7 @@ measuring needs host-only `web-sys`). Known gaps:
 - **TS-only for now:** `NativeSelect`, the `Field` id hand-off,
   `SelectValue` labels, `ListRows` / `ListRow` (a table's phone form), the
   rest of the [app shell](#app-shell) (`AppShell`, `ShellNav`, `BottomTabBar`,
-  `NavBadge` / `NavDot`, `AccountMenu` and its profile form, `MobileAppBar`,
+  `NavBadge` / `NavDot`, `MobileAppBar`,
   `PageFrame` / `PageHeading`, `SectionNav`, `ResourceError`, `Settled`,
   `Hotbar`) and
   the parts that need a browser API Rust does not wrap: `AnimatedNumber` /

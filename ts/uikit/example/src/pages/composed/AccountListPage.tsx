@@ -53,7 +53,16 @@ function Menu() {
   const [tab, setTab] = useState("profile");
   return (
     <AccountMenu
-      account={{ name: "JD", email: "jane.doe@example.com" }}
+      account={{
+        kind: "signedIn",
+        name: "JD",
+        handle: "jane.doe@example.com",
+        manage: null,
+        connections: [
+          { provider: "github", login: "jane-doe", state: "broken", reason: "expired", manage: "#github-installation", connect: "#reconnect-github" },
+          { provider: "google", login: null, state: "linked", manage: null, connect: "#grant-google" },
+        ],
+      }}
       switchHref="#/composed/account-list"
       onSignOut={() => {}}
       groups={SERVICE}

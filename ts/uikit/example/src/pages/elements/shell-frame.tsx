@@ -218,8 +218,13 @@ export function ShellFrame() {
               <>
                 <span className="text-ink-soft text-body">123 tokens</span>
                 <AccountMenu
-                  account={{ name: "Ada Lovelace", email: "ada@example.com" }}
-                  manageHref="#account-center"
+                  account={{
+                    kind: "signedIn",
+                    name: "Ada Lovelace",
+                    handle: "@ada",
+                    manage: "#account-center",
+                    connections: [{ provider: "github", login: "ada", state: "active", manage: "#github-installation", connect: null }],
+                  }}
                   switchHref="#switch-account"
                   groups={[{ id: "service", items: [{ id: "account", href: "/profile", label: "Account", description: "Who you are and how you sign in", icon: UserIcon }] }]}
                   onSignOut={() => {}}

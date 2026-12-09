@@ -39,6 +39,7 @@ mod fonts;
 // carousel state.
 pub use accordion::{Accordion, AccordionContent, AccordionItem, AccordionTrigger};
 pub use account_list::{AccountList, AccountListItem};
+pub use account_menu::{AccountMenu, AccountMenuColorTheme, AccountMenuDarkTheme, AccountMenuLanguage, AccountMenuProfile, AccountMenuTab};
 pub use account_settings_dialog::{AccountSettingsDialog, AccountSettingsDialogLabels, AccountSettingsSection};
 pub use alert::{Alert, AlertDescription, AlertTitle};
 // Tier C — overlay/portal components. Glob-exported (each module's public
@@ -76,7 +77,7 @@ pub use dialog::*;
 pub use drawer::*;
 pub use dropdown_menu::*;
 pub use empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle};
-pub use ev_lib_classes::{AccordionType, SidebarCollapsible, SidebarSide, SidebarVariant, ToggleGroupType};
+pub use ev_lib_classes::{AccordionType, AccountMenuLabels, SidebarCollapsible, SidebarSide, SidebarVariant, ToggleGroupType};
 pub use field::{Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldLegendVariant, FieldSeparator, FieldSet, FieldTitle};
 pub use fonts::{FONT_FILES, Fonts};
 // Site chrome — the footer grid and the 404/403/500 status pages. Both take

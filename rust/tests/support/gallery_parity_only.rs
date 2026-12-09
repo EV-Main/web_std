@@ -16,6 +16,7 @@ const PARITY_ONLY: &[(&str, fn() -> Element)] = &[
 	("InputOTPSiblings", p_input_otp_siblings), ("SidebarSiblings", p_sidebar_siblings),
 	("SelectSiblings", p_select_siblings), ("DialogSiblings", p_dialog_siblings), ("PopupSiblings", p_popup_siblings), ("MenuSiblings", p_menu_siblings),
 	("KeyHint", p_key_hint), ("KeyHelp", p_key_help), ("PageKeys", p_page_keys),
+	("AccountMenuSignedOut", p_account_menu_signed_out), ("AccountMenu", p_account_menu), ("AccountMenuProfile", p_account_menu_profile),
 ];
 
 fn p_alert_dialog_trigger() -> Element {
@@ -895,5 +896,78 @@ fn p_key_help() -> Element {
 	};
 	rsx! {
 		KeyHelp { default_open: true, rows: vec![row("command-palette", "Ctrl+K", "Command palette"), row("home", "Space G H", "Go home")] }
+	}
+}
+
+fn p_account_menu_signed_out() -> Element {
+	use ev_lib::accounts::{AccountView, Offer, Provider};
+	let offer = |provider, href: &str| Offer { provider, href: href.into() };
+	rsx! {
+		AccountMenu {
+			account: AccountView::SignedOut { sign_in: vec![offer(Provider::GitHub, "/auth/github"), offer(Provider::Google, "/auth/google")] },
+			on_sign_out: |_| {},
+			default_open: true,
+		}
+	}
+}
+
+fn p_account_menu() -> Element {
+	use ev_lib::accounts::{AccountView, Broken, Connection, ConnectionState, Provider, SignedIn};
+	let connection = |provider, login: Option<&str>, state| Connection {
+		provider,
+		login: login.map(Into::into),
+		state,
+		manage: Some("https://github.com/settings/installations/7".into()),
+		connect: Some("/auth/github?grant".into()),
+	};
+	rsx! {
+		AccountMenu {
+			account: AccountView::SignedIn(SignedIn {
+				name: Some("Ada Lovelace".into()),
+				handle: "@ada".into(),
+				manage: Some("https://id.example.com".into()),
+				connections: vec![
+					connection(Provider::GitHub, Some("ada"), ConnectionState::Active),
+					connection(Provider::Google, None, ConnectionState::Linked),
+					connection(Provider::GitHub, Some("ada-work"), ConnectionState::Broken(Broken::Revoked)),
+					connection(Provider::GitHub, Some("ada-old"), ConnectionState::Broken(Broken::Expired)),
+				],
+			}),
+			switch_href: "/auth/login?prompt=select_account",
+			groups: rsx! {
+				DropdownMenuItem { "Billing" }
+			},
+			on_sign_out: |_| {},
+			default_open: true,
+		}
+	}
+}
+
+fn p_account_menu_profile() -> Element {
+	use ev_lib::accounts::{AccountView, SignedIn};
+	rsx! {
+		AccountMenu {
+			account: AccountView::SignedIn(SignedIn { name: None, handle: "jane@example.com".into(), manage: None, connections: Vec::new() }),
+			on_sign_out: |_| {},
+			default_open: true,
+			profile: AccountMenuProfile {
+				plan: Some("Free".into()),
+				on_open_profile: Some(EventHandler::new(|_| {})),
+				tabs: vec![
+					AccountMenuTab { id: "profile".into(), label: "Profile".into(), content: None },
+					AccountMenuTab { id: "notes".into(), label: "Notifications".into(), content: Some(rsx! { p { "No news" } }) },
+				],
+				language: Some(AccountMenuLanguage { label: "Language".into(), value: "EN".into(), on_select: None, icon: None }),
+				dark_theme: Some(AccountMenuDarkTheme { label: "Dark theme".into(), checked: true, on_checked_change: EventHandler::new(|_| {}), icon: None }),
+				color_theme: Some(AccountMenuColorTheme {
+					label: "Color theme".into(),
+					value: "teal".into(),
+					options: vec![("system".into(), "System".into()), ("teal".into(), "Teal".into())],
+					on_value_change: EventHandler::new(|_| {}),
+					icon: None,
+				}),
+				..Default::default()
+			},
+		}
 	}
 }

@@ -8,7 +8,7 @@ const Glyph = () => null;
 function open(profile: AccountMenuProfile, onSignOut = () => {}) {
   render(
     <AccountMenu
-      account={{ name: "Jane Doe", email: "jane@example.com" }}
+      account={{ kind: "signedIn", name: "Jane Doe", handle: "jane@example.com", manage: null, connections: [] }}
       switchHref="/switch"
       onSignOut={onSignOut}
       groups={[{ id: "g", items: [{ id: "billing", href: "/billing", label: "Billing", description: "Billing", icon: Glyph }] }]}
@@ -55,13 +55,12 @@ describe("AccountMenu profile form", () => {
 
   it("keeps the tabs inside the menu's own item order", () => {
     const menu = open({
-      tabsLabel: "Menu sections",
       tabs: [
         { id: "profile", label: "Profile" },
         { id: "notes", label: "Notifications", content: <p>No news</p> },
       ],
     });
-    expect(within(menu).getByRole("group", { name: "Menu sections" })).toBeInTheDocument();
+    expect(within(menu).getByRole("group", { name: "Sections" })).toBeInTheDocument();
     expect(within(menu).queryByRole("tablist")).toBeNull();
     // The same selector the menu's roving focus uses: the first stop is the first tab.
     const first = menu.querySelector<HTMLElement>("[role^='menuitem']");

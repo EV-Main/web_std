@@ -15,6 +15,7 @@ mod order;
 mod primitives;
 mod selection;
 
+pub(crate) use account_menu::{connection_row, initials, shown_tab, sign_in_with};
 pub use aside::AsideCollapse;
 pub use button::button_classes;
 pub use calendar::CalendarDate;

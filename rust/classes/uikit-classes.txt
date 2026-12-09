@@ -9,6 +9,7 @@
 -form-item-description
 -form-item-message
 -form-item\
+-mb-px h-(--control-h-sm) flex-1 border-b px-3 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring
 -ml-4
 -mt-4 flex-col
 -my-0.5 -mr-1 flex size-(--control-h-2xs) shrink-0 items-center justify-center rounded-control opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring
@@ -243,6 +244,7 @@ border-input text-ink h-(--control-h-xs) w-full min-w-0 appearance-none rounded-
 border-input text-primary-ink focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-accent-error/20 aria-invalid:border-accent-error aspect-square size-[calc(1em+2px)] shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)
 border-l
 border-l border-border
+border-primary text-ink
 border-primary-border bg-selected
 border-primary-ink ring-ring/50 block size-4 shrink-0 rounded-full border bg-ink shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-(--disabled-opacity)
 border-r
@@ -252,6 +254,7 @@ border-t border-border-subtle
 border-t border-border-subtle p-1 pt-1.5
 border-t border-ink/10 pt-8 text-[10px] font-mono text-ink/40
 border-tint-error-edge
+border-transparent text-ink-mid hover:text-ink
 bottom-4 left-1/2 -translate-x-1/2
 bottom-4 left-4
 bottom-4 right-4
@@ -278,6 +281,7 @@ confirm-dialog-confirm\
 confirm-dialog-description
 confirm-dialog-description-
 confirm-dialog-title
+contents
 contents md:hidden
 control-h-md
 control-h-touch
@@ -395,10 +399,12 @@ fixed right-4 bottom-4 z-50 flex min-w-56 flex-col gap-1 rounded-panel border bo
 fixed top-1/2 left-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-panel border border-border p-0 shadow-lg
 flex
 flex basis-full items-center justify-between gap-2
+flex border-b border-border-subtle
 flex flex-1 flex-col gap-1 [&+[data-slot=item-content]]:flex-none
 flex flex-col
 flex flex-col border border-border bg-card
 flex flex-col gap-0.5 p-4 text-center sm:gap-1.5 sm:text-left
+flex flex-col gap-0.5 px-2 py-1.5 text-sm
 flex flex-col gap-1 pr-10
 flex flex-col gap-1.5 p-4
 flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:gap-6
@@ -417,6 +423,7 @@ flex flex-col-reverse gap-2 sm:flex-row sm:justify-end
 flex flex-row items-center gap-1
 flex flex-wrap gap-2
 flex gap-3
+flex gap-3 pt-0.5
 flex gap-4 text-xs font-mono text-primary-ink
 flex h-(--control-h-md) items-center gap-2 border-b border-border px-3 has-[[aria-invalid=true]]:border-accent-error
 flex h-(--control-h-sm) shrink-0 items-center justify-between gap-4 text-body
@@ -488,6 +495,7 @@ flex w-60 max-w-full flex-col overflow-hidden rounded-panel border border-border
 flex w-fit items-center gap-2 text-sm leading-snug font-medium
 flex w-fit items-center gap-2 text-sm leading-snug font-medium group-data-[disabled=true]/field:opacity-(--disabled-opacity)
 flex w-fit items-stretch [&>*]:focus-visible:z-10 [&>*]:focus-visible:relative [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-control has-[>[data-slot=button-group]]:gap-2
+flex w-full items-center gap-2.5 p-2
 flex w-full items-start gap-2 rounded-row px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring
 flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance
 flex w-full min-w-0 flex-col gap-1
@@ -523,6 +531,7 @@ focus:bg-hover focus:text-ink focus-visible:inset-ring-2 focus-visible:inset-rin
 font-medium
 font-medium tabular-nums text-(color:--tone-ink)
 font-medium text-[10px] md:text-[11.5px] tracking-[0.15em] md:tracking-[0.16em] text-primary-ink [.bg-primary_&]:text-on-primary
+font-medium text-ink
 font-mono text-xs text-ink uppercase tracking-widest mb-6
 font-mono text-xs uppercase tracking-widest
 font-semibold
@@ -587,6 +596,7 @@ h-2.5 flex-col border-t border-t-transparent
 h-3 w-12
 h-4
 h-4 w-24
+h-auto gap-2.5 p-2
 h-auto w-full flex-1 flex-col items-stretch justify-start gap-0.5 bg-transparent p-0
 h-full bg-primary
 h-full w-2.5 border-l border-l-transparent
@@ -609,6 +619,7 @@ hover:text-ink transition-colors
 hover:underline
 http://www.w3.org/2000/svg
 https://example.com/commit/abc
+https://github.com/settings/installations/1
 info-tip
 info-tip-
 info-tip-content\
@@ -618,6 +629,7 @@ inline-flex
 inline-flex h-(--control-box) items-center justify-center px-(--control-pad) gap-[calc(var(--control-pad)*0.5)] has-[>svg]:px-[calc(var(--control-pad)*0.75)] whitespace-nowrap rounded-control font-medium transition-all cursor-pointer disabled:pointer-events-none disabled:opacity-(--disabled-opacity) [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-[calc(1em+2px)] shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-accent-error/20 aria-invalid:border-accent-error
 inline-flex h-(--control-box) min-w-(--control-box) items-center justify-center rounded-control font-medium px-[calc(var(--control-pad)*0.5)] gap-[calc(var(--control-pad)*0.5)] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-(--disabled-opacity) data-[state=on]:bg-primary data-[state=on]:text-on-primary [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-[calc(1em+2px)] [&_svg]:shrink-0 focus-visible:border-ring outline-none transition-[color,box-shadow] aria-invalid:ring-accent-error/20 aria-invalid:border-accent-error whitespace-nowrap focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring
 inline-flex h-(--control-h-sm) items-center gap-2 rounded-control border border-border bg-secondary pl-2.5 pr-2 text-body-s
+inline-flex h-(--control-h-sm) items-center rounded-control border border-border px-3 text-body font-medium text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring
 inline-flex h-5 items-center gap-1.5 px-2 text-caption text-ink-mid
 inline-flex h-5 items-center justify-center rounded-chip border px-1.5 text-caption border-(color:--tone-edge) bg-(color:--tone-fill) text-(color:--tone-ink) font-medium w-fit whitespace-nowrap shrink-0 gap-1 overflow-hidden [&>svg]:size-3 [&>svg]:pointer-events-none transition-colors outline-none [a&]:hover:bg-[image:linear-gradient(var(--hover),var(--hover))] aria-invalid:border-accent-error focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring
 inline-flex h-6 items-center gap-1 text-ink-soft
@@ -643,6 +655,7 @@ key-help-title
 last:rounded-r-control
 left-0
 left-1/2
+left-auto right-0
 lg:col-span-2
 lg:flex-row
 light
@@ -746,6 +759,7 @@ pl-4
 placeholder:text-ink-soft
 placeholder:text-ink-soft flex h-(--control-h-lg) w-full rounded-control bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity)
 pointer-events-auto flex w-full items-start gap-3 rounded-panel border border-(color:--tone-edge) bg-popover p-3 text-body text-ink shadow-elevated
+pointer-events-none
 pointer-events-none absolute inset-0 flex items-center justify-center
 pointer-events-none absolute inset-0 opacity-[0.07] [background:radial-gradient(55%_45%_at_50%_30%,currentColor,transparent_70%)]
 pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-background/45 via-background/20 to-transparent
@@ -800,7 +814,9 @@ ring-offset-background focus-visible:ring-ring absolute top-4 right-4 rounded-co
 ring-offset-background focus-visible:ring-ring absolute top-4 right-4 rounded-control opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4
 rounded-control
 rounded-full
+rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring
 rounded-panel
+rounded-row text-caption font-medium text-primary-ink outline-none hover:underline focus:underline focus-visible:ring-2 focus-visible:ring-ring
 row-{id}
 select-content
 select-none
@@ -810,6 +826,8 @@ shrink-0 font-serif text-figure-m font-light tabular-nums text-ink
 shrink-0 lg:w-64
 shrink-0 text-caption
 shrink-0 text-caption text-ink-soft
+signed-in
+signed-out
 size-(--control-h-sm) p-0 select-none
 size-1.5 rounded-full
 size-1.5 rounded-full bg-current
@@ -818,6 +836,7 @@ size-10
 size-10 rounded-control overflow-hidden [&_img]:size-full [&_img]:object-cover
 size-14
 size-14 shrink-0 rounded-control
+size-14 shrink-0 rounded-full
 size-2 fill-current
 size-3.5
 size-4
@@ -864,6 +883,7 @@ text-body text-ink
 text-body text-ink-mid
 text-body-s font-medium text-ink
 text-body-s text-ink-mid
+text-body-s text-ink-soft
 text-caption
 text-caption text-ink-soft
 text-end tabular-nums
@@ -908,7 +928,9 @@ text-sm shadow-none flex gap-2 items-center
 text-sm sm:text-xs font-light leading-relaxed text-ink/70 mb-4
 text-start
 text-xs font-light text-ink/70 hover:text-primary-ink transition-colors
+text-xs font-medium text-ink
 text-xs font-semibold uppercase tracking-widest
+text-xs text-ink-soft
 tooltip-trigger
 top-1/2
 top-1/2 -left-12 -translate-y-1/2
@@ -926,11 +948,15 @@ transform: translateX(-{}%)
 translateX(-100%)
 translateX(-40%)
 truncate
+truncate font-normal text-ink-soft
+truncate text-body font-medium text-ink
 truncate text-body text-ink-mid
 truncate text-body-l text-ink
 truncate text-body-s font-medium text-ink
 truncate text-body-s tabular-nums text-ink-soft
+truncate text-caption text-(color:--tone-ink)
 truncate text-caption text-ink-soft
+truncate text-ink
 truncate text-ink-mid
 w-(--sidebar-width)
 w-10
@@ -943,7 +969,9 @@ w-2.5
 w-24
 w-3/5 h-3/5
 w-40
+w-64
 w-70 p-2
+w-75
 w-80 p-1
 w-auto p-0
 w-full border-collapse mt-4
