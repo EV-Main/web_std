@@ -81,7 +81,7 @@ pub fn PopoverContent(
 	let cls = cn!(POPOVER_CONTENT, popover_placement(&align), class);
 	let layer = ctx.layer.clone();
 	let mut viewport = use_signal(|| None::<std::rc::Rc<MountedData>>);
-	let mut shift = use_signal(|| None::<f64>);
+	let mut shift = use_signal(|| (!cfg!(all(target_arch = "wasm32", feature = "wasm"))).then_some(0.)); // off the web, dioxus-ssr never mounts: placed as `align` says
 	let mut panel = use_signal(|| None::<std::rc::Rc<MountedData>>);
 	// hidden while measured, a field asking for focus couldn't take it as it mounted
 	use_effect(move || {

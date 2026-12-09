@@ -98,4 +98,4 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
 /** A control not built yet wears a dashed edge and this tag; `Planned` is the same for a section. */
 export const PLANNED = "Planned";
 export const PLANNED_FACE = "border border-dashed border-border";
-export const PLANNED_TAG = "rounded-sm bg-muted px-1 text-[0.625rem] font-medium uppercase tracking-wide text-ink-soft";
+export const PLANNED_TAG = "rounded-chip bg-muted px-1 text-[0.625rem] font-medium uppercase tracking-wide text-ink-soft";

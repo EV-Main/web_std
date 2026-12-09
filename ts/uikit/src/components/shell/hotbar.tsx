@@ -307,7 +307,7 @@ function HotbarItem({
             aria-label={`${labels.close} ${action.label}`}
             title={labels.close}
             onClick={close}
-            className="absolute top-1/2 right-1 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm text-ink-soft opacity-0 outline-none group-hover/hotbar-item:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute top-1/2 right-1 flex size-4 -translate-y-1/2 items-center justify-center rounded-control text-ink-soft opacity-0 outline-none group-hover/hotbar-item:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring"
           >
             <UiIcon name="x" className="size-3" />
           </button>
