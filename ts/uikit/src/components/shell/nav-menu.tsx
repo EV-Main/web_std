@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { NAVIGATION_MENU_TRIGGER_CHEVRON } from "../../generated/navigation-menu";
+import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
 import { iconShapes } from "../../icons/icon-shapes";
 import { NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, navigationMenuTriggerStyle } from "../atomic/navigation-menu";
 import { NavBadge } from "./nav-badge";
@@ -117,7 +118,7 @@ function NavMenuSection({ group, currentId, row }: { group: NavGroup; currentId:
   return (
     <section className="flex flex-col gap-0.5">
       {group.label !== undefined && (
-        <p id={labelId} className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-widest text-ink-soft">
+        <p id={labelId} className={cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, "px-3 pt-2 pb-1")}>
           {group.label}
         </p>
       )}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { useFloating } from "../../primitives/use-floating";
+import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
 import { IconButton } from "../derived/icon-button";
 import { NavBadge } from "./nav-badge";
 import { CURRENT, labelTitle, NAV_FOCUS, NavLink, ROW, type NavLinkCallbacks } from "./nav-link";
@@ -359,7 +360,7 @@ function ShellNavSection({
         {group.label !== undefined && (
           <p
             id={labelId}
-            className={folded ? "sr-only" : "mb-0.5 text-xs font-semibold uppercase tracking-widest text-ink-soft"}
+            className={folded ? "sr-only" : cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, "mb-0.5")}
           >
             {group.label}
           </p>

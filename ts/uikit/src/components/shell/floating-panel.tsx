@@ -5,6 +5,7 @@ import { Portal } from "../../primitives/portal";
 import { useDismissableLayer } from "../../primitives/dismissable-layer";
 import { mergeRefs } from "../../primitives/merge-refs";
 import { UiIcon } from "../../icons/ui-icons";
+import { IconButton } from "../derived/icon-button";
 import type { IconName } from "../../generated/icons";
 
 /** What of its area stays in the viewport however it is dragged. */
@@ -56,13 +57,11 @@ export interface FloatingPanelProps {
   children: React.ReactNode;
 }
 
-const BAR_BUTTON = "flex size-(--control-h-2xs) items-center justify-center rounded-control text-ink-soft hover:bg-hover hover:text-ink";
-
 function BarButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className={BAR_BUTTON}>
-      <UiIcon name={icon} className="size-4" />
-    </button>
+    <IconButton size="sm" aria-label={label} title={label} onClick={onClick}>
+      <UiIcon name={icon} />
+    </IconButton>
   );
 }
 

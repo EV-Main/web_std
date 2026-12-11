@@ -5,8 +5,12 @@ import * as React from "react";
 import { UiIcon } from "../../icons/ui-icons";
 import { cn } from "../../lib/cn";
 import { Dialog, DialogContent, DialogTitle } from "../atomic/dialog";
+import { Badge } from "../atomic/badge";
 import { Kbd } from "../atomic/kbd";
 import { HeaderSearch } from "./header-controls";
+import { COMMAND_ITEM } from "../../generated/command";
+import { COMMAND_PALETTE_HINT, COMMAND_PALETTE_HINTS } from "../../generated/command-palette";
+import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
 import { useBinding, useKeymap, useScopes } from "./keymap";
 
 /** A group of results, declared once by its owner. */
@@ -400,6 +404,8 @@ function Find() {
         role="option"
         aria-selected={on}
         aria-disabled={item.row.disabled !== undefined}
+        data-selected={on}
+        data-disabled={item.row.disabled !== undefined}
         data-slot="find-row"
         data-key={item.key}
         onPointerMove={e => {
@@ -409,18 +415,14 @@ function Find() {
           if (moved && !on) setActive(item.key);
         }}
         onClick={() => choose(item)}
-        className={cn(
-          "flex min-h-(--control-h-md) items-center gap-2.5 rounded-row px-2 py-1 text-body",
-          on ? "bg-selected text-ink" : "text-ink-mid",
-          item.row.disabled === undefined ? "cursor-pointer" : "cursor-default opacity-(--disabled-opacity)",
-        )}
+        className={cn(COMMAND_ITEM, "min-h-(--control-h-md) gap-2.5 py-1 text-body", !on && "text-ink-mid", item.row.disabled === undefined && "cursor-pointer")}
       >
         <span className="flex size-4 shrink-0 items-center justify-center text-ink-soft [&_svg]:size-4">{item.row.icon}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate">{item.row.title}</span>
           {item.row.subtitle !== undefined && <span className="truncate text-caption text-ink-soft">{item.row.subtitle}</span>}
         </span>
-        {inBandRow && <span className="shrink-0 rounded-chip border border-border-subtle px-1.5 text-caption text-ink-soft">{item.section.title}</span>}
+        {inBandRow && <Badge>{item.section.title}</Badge>}
         {item.keys !== undefined && <Kbd>{item.keys}</Kbd>}
       </div>
     );
@@ -431,7 +433,7 @@ function Find() {
       type="button"
       tabIndex={-1}
       onClick={section === undefined ? undefined : () => toggle(section)}
-      className="flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left text-caption font-medium tracking-wide text-ink-soft uppercase"
+      className={cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, "flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left")}
     >
       <span>{title}</span>
       {count !== undefined && <span className="text-ink-faint tabular-nums">{count}</span>}
@@ -443,7 +445,7 @@ function Find() {
     <div data-slot="find" className="flex max-h-[70vh] flex-col">
       <div className="flex h-(--control-h-xl) shrink-0 items-center gap-2 border-b border-border px-3">
         <UiIcon name="search" className="size-4 shrink-0 text-ink-soft" />
-        {narrowed !== null && <span className="shrink-0 rounded-chip bg-hover px-1.5 py-0.5 text-caption text-ink">{narrowed.title}</span>}
+        {narrowed !== null && <Badge>{narrowed.title}</Badge>}
         <input
           autoFocus
           role="combobox"
@@ -495,24 +497,24 @@ function Find() {
         </div>
         {flat.length === 0 && groups.length === 0 && <p className="px-2 py-6 text-center text-body-s text-ink-soft">{labels.empty}</p>}
       </div>
-      <div data-slot="find-footer" className="flex shrink-0 items-center gap-4 border-t border-border-subtle px-3 py-1.5 text-caption text-ink-soft">
-        <span className="inline-flex items-center gap-1.5">
+      <div data-slot="find-footer" className={cn(COMMAND_PALETTE_HINTS, "shrink-0")}>
+        <span className={COMMAND_PALETTE_HINT}>
           <Kbd>↑↓</Kbd>
           {labels.move}
         </span>
         {current !== undefined && (
-          <span className={cn("inline-flex min-w-0 items-center gap-1.5", current.row.disabled !== undefined && "text-accent-warn")}>
+          <span className={cn(COMMAND_PALETTE_HINT, "min-w-0", current.row.disabled !== undefined && "text-accent-warn")}>
             <Kbd>↵</Kbd>
             <span className="truncate">{current.row.disabled ?? current.section.verb}</span>
           </span>
         )}
         {banded.length > 0 && (
-          <span className="inline-flex items-center gap-1.5">
+          <span className={COMMAND_PALETTE_HINT}>
             <Kbd>Tab</Kbd>
             {labels.jump}
           </span>
         )}
-        <span className="ml-auto inline-flex items-center gap-1.5">
+        <span className={cn(COMMAND_PALETTE_HINT, "ml-auto")}>
           <Kbd>esc</Kbd>
           {labels.close}
         </span>
