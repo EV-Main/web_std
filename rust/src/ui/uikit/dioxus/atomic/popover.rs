@@ -85,11 +85,8 @@ pub fn PopoverContent(
 	let mut panel = use_signal(|| None::<std::rc::Rc<MountedData>>);
 	// hidden while measured, a field asking for focus couldn't take it as it mounted
 	use_effect(move || {
-		if shift().is_none() {
-			return;
-		}
 		#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-		{
+		if shift().is_some() {
 			use web_sys::wasm_bindgen::JsCast as _;
 			let panel = panel.peek().clone().expect("measured once mounted");
 			let el = panel.downcast::<web_sys::Element>().expect("dioxus-web mounts a web_sys::Element");

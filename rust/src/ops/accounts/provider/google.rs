@@ -34,12 +34,17 @@ pub struct Google {
 }
 impl Google {
 	pub fn new(client: Client) -> Self {
+		Self::at(client, TOKEN_ENDPOINT.to_string(), CERTS_ENDPOINT.to_string())
+	}
+
+	fn at(client: Client, token_endpoint: String, certs_endpoint: String) -> Self {
+		let _ = rustls::crypto::aws_lc_rs::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
 		Self {
 			client_id: client.id,
 			client_secret: client.secret,
 			http: reqwest::Client::new(),
-			token_endpoint: TOKEN_ENDPOINT.to_string(),
-			certs_endpoint: CERTS_ENDPOINT.to_string(),
+			token_endpoint,
+			certs_endpoint,
 			certs: Mutex::new(CertCache::default()),
 		}
 	}
@@ -361,14 +366,14 @@ vDYvLc+HvAu+fITPD3S9Dvg0
 	}
 
 	fn google_at(token_endpoint: String, certs_endpoint: String) -> Google {
-		Google {
-			client_id: CLIENT_ID.into(),
-			client_secret: "secret".into(),
-			http: reqwest::Client::new(),
+		Google::at(
+			Client {
+				id: CLIENT_ID.into(),
+				secret: "secret".into(),
+			},
 			token_endpoint,
 			certs_endpoint,
-			certs: Mutex::new(CertCache::default()),
-		}
+		)
 	}
 
 	fn google_with_cache(cache: CertCache) -> (Google, Arc<AtomicUsize>) {

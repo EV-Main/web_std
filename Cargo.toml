@@ -19,6 +19,7 @@ disallowed_methods = "deny"
 float_cmp = "allow"
 len_zero = "allow"
 undocumented_unsafe_blocks = "warn"
+len_without_is_empty = "allow"
 
 [workspace.dependencies]
 aide = "0.16.0-alpha.4"
