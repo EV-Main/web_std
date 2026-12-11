@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { toneClasses } from "../../generated/tone";
+import { DROPDOWN_MENU_CHECK_ITEM, DROPDOWN_MENU_ITEM, DROPDOWN_MENU_ITEM_INDICATOR } from "../../generated/dropdown-menu";
 import { iconShapes } from "../../icons/icon-shapes";
 import { UiIcon } from "../../icons/ui-icons";
 import { Button } from "../atomic/button";
@@ -194,8 +195,10 @@ export function Hotbar({ actions, status, takeover, labels = {}, className, ...p
                 <ul className="flex flex-col px-1 pb-1">
                   {actions.map(action => (
                     <li key={action.id}>
-                      <label className="flex h-(--control-h-sm) cursor-pointer items-center gap-2.5 rounded-control px-2 text-body text-ink-mid hover:bg-hover">
-                        <Checkbox checked={isPinned(action)} onCheckedChange={pinned => setPinned(action, pinned)} />
+                      <label className={cn(DROPDOWN_MENU_CHECK_ITEM, MENU_POINTER)}>
+                        <span className={DROPDOWN_MENU_ITEM_INDICATOR}>
+                          <Checkbox checked={isPinned(action)} onCheckedChange={pinned => setPinned(action, pinned)} />
+                        </span>
                         <action.icon className="size-4 shrink-0" />
                         <span className="flex-1 truncate">{action.label}</span>
                         {keys(action) && <Kbd>{keys(action)}</Kbd>}
@@ -366,7 +369,9 @@ function HotbarItem({
   );
 }
 
-const FOOTER = "flex h-(--control-h-sm) flex-1 items-center rounded-control px-2 text-body-s text-ink-soft hover:bg-hover hover:text-ink";
+// The kit's menu rows light on focus; these rows are not focus-tracked menu items, so the pointer lights them.
+const MENU_POINTER = "cursor-pointer hover:bg-hover";
+const FOOTER = cn(DROPDOWN_MENU_ITEM, MENU_POINTER, "flex-1");
 
 // A chip below the container breakpoint, a ghost row item from it up.
 const ITEM =
