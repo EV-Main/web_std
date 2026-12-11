@@ -187,7 +187,7 @@ export function ChatDock({
           type="button"
           aria-label={labels.open ?? "Open assistant"}
           onClick={() => set(true)}
-          className="flex h-(--control-h-touch) w-full items-center gap-2 border-t border-border px-4 text-left text-body text-ink-soft outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="flex h-11 w-full items-center gap-2 border-t border-border px-4 text-left text-body text-ink-soft outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <UiIcon name="sparkles" />
           {prompt}
