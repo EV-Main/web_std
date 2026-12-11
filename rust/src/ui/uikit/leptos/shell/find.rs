@@ -62,8 +62,8 @@ pub fn use_section(section: FindSection, rows: impl Into<Signal<Vec<FindRow>>>) 
 }
 
 /// The page's search: every [`use_section`]'s rows and every key bound at the page's root, each
-/// scope of the keymap a section. `on` opens and closes it, bound at the root: a Rust page's keymap
-/// has no leader. Mirrors the TS `FindProvider`.
+/// scope of the keymap a section. `on` opens and closes it, bound at the page's root. Mirrors the
+/// TS `FindProvider`.
 #[component]
 pub fn FindProvider(on: Trigger, #[prop(optional)] labels: FindLabels, children: Children) -> impl IntoView {
 	let open = RwSignal::new(false);

@@ -769,7 +769,6 @@ the cell says so.
 | `SystemBanner` glyph | `icon` replaces the tone's glyph; Dioxus drops it with an empty `icon: rsx! {}`, Leptos with `icon=None` | `icon={null}` |
 | `KeyValue` label | Dioxus: an `Element`; Leptos: `KeyValueLabel::{Text, View}` (`.into()` from a string), since only text names the copy button | `label` (`ReactNode`) |
 | time-varying props | Dioxus: plain values; Leptos: signals — `HeaderBalance`, `NotificationBell`, `ModelChip`, `ChatComposer` `streaming` / `disabled`, `ConfirmDialog` `pending` / `error`, `ChatAttachment` `progress`, `AsidePanel` `open` | props |
-| `FindProvider` key | `on` binds at the page's root (a Rust page's keymap has no leader) | `on` binds under the leader |
 | `FindRow` icon / rows | `icon`: an `Element` in Dioxus, a `ViewFn` in Leptos; Leptos `use_section` takes `impl Into<Signal<Vec<FindRow>>>` | `icon` (`ReactNode`); `useSection(section, rows)` |
 
 ### Component inventory (all bricks)

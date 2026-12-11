@@ -44,6 +44,9 @@ Rust crate and its TypeScript mirror at once.
   palette to Ctrl+K binds it with `useBinding` / `use_binding`. Rust gains `FindProvider`,
   `use_section`, `FindField`, `FindSection`, `FindRow`, `FindLabels` over one core ranking, pinned
   with TS by `tests/fixtures/find/`; its `on` binds at the page's root.
+- **`FindProvider`'s `on` binds at the page's root in TS too**, as in Rust: an app opening its search on
+  Ctrl+K passes that chord; one under its leader now passes the leader's chord itself. `FindField` takes the
+  control face (`spec/roles.md`: the search trigger is a slot the user fills, no longer a value holder's fill).
 
 - **`AccountMenu` takes an `AccountView`, and has Rust twins** (`@evinvest/uikit` 0.38,
   `ev_lib` 0.36.1). `account` is the generated `AccountView` (`ev_lib::accounts`): signed out,

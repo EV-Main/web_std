@@ -122,7 +122,7 @@ export function useSection(section: FindSection, rows: readonly FindRow[]): void
 }
 
 export interface FindProviderProps {
-  /** Under the leader, opens and closes it. */
+  /** Opens and closes it, bound at the page's root. */
   on: Chord | Trigger;
   labels?: FindLabels;
   children: React.ReactNode;
@@ -136,7 +136,7 @@ export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
   const registry = React.useRef(new Registry()).current;
   const [open, setOpen] = React.useState(false);
   const all = { ...FIND_LABELS, ...labels };
-  useBinding({ on, id: FIND_LEAF, run: { label: all.title, run: () => setOpen(o => !o) } });
+  useBinding({ on, id: FIND_LEAF, run: { label: all.title, run: () => setOpen(o => !o) } }, "root");
   const shape = JSON.stringify(all);
   const context = React.useMemo(() => ({ registry, setOpen, labels: JSON.parse(shape) as Required<FindLabels> }), [registry, shape]);
   return (

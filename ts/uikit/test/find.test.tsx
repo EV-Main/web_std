@@ -56,7 +56,7 @@ describe("FindField", () => {
       </KeymapProvider>,
     );
     const field = screen.getByRole("button", { name: /Search everything/ });
-    expect(field).toHaveTextContent("Alt+s /");
+    expect(field).toHaveTextContent("/");
     fireEvent.click(field);
     const box = screen.getByRole("combobox");
     fireEvent.change(box, { target: { value: "aqua" } });

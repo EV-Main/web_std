@@ -87,11 +87,10 @@ A fill names where the element sits, not how light it should look:
 | raised | `bg-card` | a surface in flow: card, rail, bar, a chosen tab, the user's bubble |
 | floating | `bg-popover` | an overlay: dialog, menu, popover, toast |
 | well | `bg-muted` | a recess: a track, a muted band, a read-out |
-| control | transparent, `--input` edge | an empty slot the user fills: input, textarea, select |
+| control | transparent, `--input` edge | an empty slot the user fills: input, textarea, select, the search trigger |
 
-A thing holding a value of its own (a balance, a search trigger, an addon, an
-account) keeps a fill: an empty inside reads as a slot to put something in. A
-skeleton is a `bg-hover` tint over whatever it stands in for.
+A thing holding a value of its own (a balance, an addon, an account) keeps a
+fill: an empty inside reads as a slot to put something in. A skeleton is a `bg-hover` tint over whatever it stands in for.
 
 `secondary` is a role fill, the face of the Secondary and Outline buttons, and
 never a plane.

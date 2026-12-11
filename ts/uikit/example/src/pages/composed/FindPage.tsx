@@ -38,7 +38,7 @@ export default function FindPage() {
   return (
     <PageRoot title="Find" lede="The page's search: what owners register with useSection, and every key bound now, each keymap scope a section.">
       <Owners said={setLast} />
-      <Block title="FindField" note="Opens the gallery's search, which these sections join while this page is open; Alt+S / too. Try 'aqua', 'place ', '@', 'g ', 'lead'.">
+      <Block title="FindField" note="Opens the gallery's search, which these sections join while this page is open; / too. Try 'aqua', 'place ', '@', 'g ', 'lead'.">
         <Specimen>
           <FindField className="w-72" />
         </Specimen>

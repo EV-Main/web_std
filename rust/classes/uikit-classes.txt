@@ -429,7 +429,7 @@ flex gap-3 pt-0.5
 flex gap-4 text-xs font-mono text-primary-ink
 flex h-(--control-h-md) items-center gap-2 border-b border-border px-3 has-[[aria-invalid=true]]:border-accent-error
 flex h-(--control-h-sm) shrink-0 items-center justify-between gap-4 text-body
-flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-border bg-muted pl-2.5 pr-1.5 text-left text-body text-ink-mid outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring
+flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-input bg-transparent pl-2.5 pr-1.5 text-left text-body text-ink-soft shadow-xs outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring
 flex h-(--control-h-xl) shrink-0 items-center gap-2 border-b border-border px-3
 flex h-11 items-center gap-3 border-t border-border py-0 pl-2 pr-3
 flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-card pl-3 pr-2

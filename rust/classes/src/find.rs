@@ -50,8 +50,8 @@ pub const FIND_HINT: &str = "inline-flex items-center gap-1.5";
 /// The ↵ hint, saying why the row can't run.
 pub const FIND_HINT_WARN: &str = "text-accent-warn";
 
-/// A value holder (spec/roles.md): it keeps a fill though it takes no input.
-pub const FIND_FIELD: &str = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-border bg-muted pl-2.5 pr-1.5 text-left text-body text-ink-mid outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
+/// A control (spec/roles.md): the slot a search is typed into, though the typing happens in the dialog it opens.
+pub const FIND_FIELD: &str = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-input bg-transparent pl-2.5 pr-1.5 text-left text-body text-ink-soft shadow-xs outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 /// `min-w-0` with `truncate`: a long placeholder ends in an ellipsis and the keycaps stay visible.
 pub const FIND_FIELD_PLACEHOLDER: &str = "min-w-0 flex-1 truncate";

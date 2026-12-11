@@ -48,7 +48,7 @@ export const FIND_HINT = "inline-flex items-center gap-1.5";
 
 export const FIND_HINT_WARN = "text-accent-warn";
 
-export const FIND_FIELD = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-border bg-muted pl-2.5 pr-1.5 text-left text-body text-ink-mid outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
+export const FIND_FIELD = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-input bg-transparent pl-2.5 pr-1.5 text-left text-body text-ink-soft shadow-xs outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
 
 export const FIND_FIELD_PLACEHOLDER = "min-w-0 flex-1 truncate";
 
