@@ -6,6 +6,7 @@ import { UiIcon } from "../../icons/ui-icons";
 import { cn } from "../../lib/cn";
 import { Dialog, DialogContent, DialogTitle } from "../atomic/dialog";
 import { Kbd } from "../atomic/kbd";
+import { HeaderSearch } from "./header-controls";
 import { useBinding, useKeymap, useScopes } from "./keymap";
 
 /** A group of results, declared once by its owner. */
@@ -163,18 +164,7 @@ const FIND = "find";
 export function FindField({ className }: { className?: string }) {
   const { setOpen, labels } = useFind("FindField");
   const keys = useKeymap().bound.get(FIND)?.sequence;
-  return (
-    <button
-      type="button"
-      data-slot="find-field"
-      onClick={() => setOpen(true)}
-      className={cn("flex h-(--control-h-sm) min-w-0 items-center gap-2 rounded-control border border-border bg-transparent px-2 text-body-s text-ink-soft hover:border-border-strong hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", className)}
-    >
-      <UiIcon name="search" className="size-4 shrink-0" />
-      <span className="flex-1 truncate text-left">{labels.placeholder}</span>
-      {keys !== undefined && <Kbd>{keys}</Kbd>}
-    </button>
-  );
+  return <HeaderSearch data-slot="find-field" placeholder={labels.placeholder} shortcut={keys ?? ""} onClick={() => setOpen(true)} className={className} />; // keys land after FindProvider's binding effect: one empty keycap, never the palette's
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
