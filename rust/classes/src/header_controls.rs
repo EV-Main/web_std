@@ -47,9 +47,3 @@ pub const NOTIFICATION_BELL_ITEM_DESCRIPTION: &str = "text-body-s text-ink-mid";
 pub const NOTIFICATION_BELL_ITEM_TIME: &str = "shrink-0 text-caption text-ink-soft";
 
 pub const NOTIFICATION_BELL_FOOTER: &str = "border-t border-border-subtle p-1 pt-1.5";
-
-pub const HEADER_SEARCH_BASE: &str = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-border bg-muted pl-2.5 pr-1.5 text-left text-body text-ink-mid outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
-
-/// `min-w-0` with `truncate`: a long placeholder ends in an ellipsis and the
-/// shortcut hint stays visible.
-pub const HEADER_SEARCH_PLACEHOLDER: &str = "min-w-0 flex-1 truncate";

@@ -6,6 +6,7 @@ pub(super) mod auth_wall;
 pub(super) mod chat_composer;
 pub(super) mod chat_message;
 pub(super) mod chat_typing;
+pub(super) mod find;
 pub(super) mod footer;
 pub(super) mod header_controls;
 pub(super) mod key_help;

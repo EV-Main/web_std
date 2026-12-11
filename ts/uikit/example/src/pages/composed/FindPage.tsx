@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FindField, FindProvider, useBinding, useSection } from "@evinvest/uikit";
+import { FindField, useBinding, useSection } from "@evinvest/uikit";
 import { Block, Caption, PageRoot, Specimen } from "../../gallery/ui";
 import { MapPinIcon, UserIcon } from "../../gallery/icons";
 
@@ -37,15 +37,13 @@ export default function FindPage() {
   const [last, setLast] = useState("nothing yet");
   return (
     <PageRoot title="Find" lede="The page's search: what owners register with useSection, and every key bound now, each keymap scope a section.">
-      <FindProvider on={{ key: "/" }}>
-        <Owners said={setLast} />
-        <Block title="FindField" note="Opens it; Alt+S / too. Try 'aqua', 'place ', '@', 'g ', 'lead'.">
-          <Specimen>
-            <FindField className="w-72" />
-          </Specimen>
-          <Caption>Last run: {last}</Caption>
-        </Block>
-      </FindProvider>
+      <Owners said={setLast} />
+      <Block title="FindField" note="Opens the gallery's search, which these sections join while this page is open; Alt+S / too. Try 'aqua', 'place ', '@', 'g ', 'lead'.">
+        <Specimen>
+          <FindField className="w-72" />
+        </Specimen>
+        <Caption>Last run: {last}</Caption>
+      </Block>
     </PageRoot>
   );
 }

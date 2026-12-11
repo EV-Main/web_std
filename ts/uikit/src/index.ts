@@ -790,18 +790,10 @@ export { AccountList, AccountListItem } from "./components/shell/account-list";
 export type { AccountListItemProps, AccountListProps } from "./components/shell/account-list";
 export { PopoverForm } from "./components/derived/popover-form";
 export type { PopoverFormLabels, PopoverFormProps } from "./components/derived/popover-form";
-export { COMMAND_PALETTE, CommandPalette, useCommandPaletteShortcut } from "./components/derived/command-palette";
-export type {
-  CommandPaletteGroup,
-  CommandPaletteItem,
-  CommandPaletteLabels,
-  CommandPaletteProps,
-} from "./components/derived/command-palette";
-export { HeaderBalance, HeaderSearch, NotificationBell } from "./components/shell/header-controls";
+export { HeaderBalance, NotificationBell } from "./components/shell/header-controls";
 export type {
   HeaderBalanceProps,
   HeaderNotification,
-  HeaderSearchProps,
   NotificationBellLabels,
   NotificationBellProps,
 } from "./components/shell/header-controls";

@@ -1,17 +1,44 @@
 "use client";
 
-import type { Chord, Trigger } from "@evinvest/keymap";
+import type { Chord, HelpRow, Trigger } from "@evinvest/keymap";
 import * as React from "react";
 import { UiIcon } from "../../icons/ui-icons";
 import { cn } from "../../lib/cn";
 import { Dialog, DialogContent, DialogTitle } from "../atomic/dialog";
 import { Badge } from "../atomic/badge";
 import { Kbd } from "../atomic/kbd";
-import { HeaderSearch } from "./header-controls";
 import { COMMAND_ITEM } from "../../generated/command";
-import { COMMAND_PALETTE_HINT, COMMAND_PALETTE_HINTS } from "../../generated/command-palette";
+import {
+  FIND,
+  FIND_BAND,
+  FIND_BAR,
+  FIND_BAR_GLYPH,
+  FIND_CONTENT,
+  FIND_COUNT,
+  FIND_DIRECTORY,
+  FIND_EMPTY,
+  FIND_FIELD,
+  FIND_FIELD_PLACEHOLDER,
+  FIND_FOLD,
+  FIND_FOOTER,
+  FIND_HEADING,
+  FIND_HINT,
+  FIND_HINT_WARN,
+  FIND_INPUT,
+  FIND_LABELS,
+  FIND_LIST,
+  FIND_MORE,
+  FIND_ROW,
+  FIND_ROW_GLYPH,
+  FIND_ROW_IDLE,
+  FIND_ROW_RUNNABLE,
+  FIND_ROW_SUBTITLE,
+  FIND_ROW_TEXT,
+  FIND_SECTION,
+  FIND_SECTIONS,
+} from "../../generated/find";
 import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
-import { useBinding, useKeymap, useScopes } from "./keymap";
+import { useBinding, useKeymap, useScopes, type Scoped } from "./keymap";
 
 /** A group of results, declared once by its owner. */
 export interface FindSection {
@@ -39,46 +66,9 @@ export interface FindRow {
   run: () => void;
 }
 
-export interface FindLabels {
-  /** The dialog's name, and its key's label. Default `"Search"`. */
-  title?: string;
-  /** Default `"Search everything"`. */
-  placeholder?: string;
-  /** The section of the keys bound under no scope. Default `"Actions"`. */
-  actions?: string;
-  /** A key's verb. Default `"Run"`. */
-  run?: string;
-  /** Default `"Recent"`. */
-  recent?: string;
-  /** A recent search's verb. Default `"Search again"`. */
-  again?: string;
-  /** Default `"Nothing matches"`. */
-  empty?: string;
-  /** A section's foot when it shows only some of its rows, before their count. Default `"All"`. */
-  all?: string;
-  /** Default `"Move"`. */
-  move?: string;
-  /** Tab, between the best matches and the sections. Default `"Jump"`. */
-  jump?: string;
-  /** Default `"Close"`. */
-  close?: string;
-}
+export type FindLabels = { [K in keyof typeof FIND_LABELS]?: string };
 
-const LABELS: Required<FindLabels> = {
-  title: "Search",
-  placeholder: "Search everything",
-  actions: "Actions",
-  run: "Run",
-  recent: "Recent",
-  again: "Search again",
-  empty: "Nothing matches",
-  all: "All",
-  move: "Move",
-  jump: "Jump",
-  close: "Close",
-};
-
-interface Entry {
+export interface Entry {
   section: FindSection;
   rows: readonly FindRow[];
 }
@@ -145,15 +135,15 @@ export interface FindProviderProps {
 export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
   const registry = React.useRef(new Registry()).current;
   const [open, setOpen] = React.useState(false);
-  const all = { ...LABELS, ...labels };
-  useBinding({ on, id: FIND, run: { label: all.title, run: () => setOpen(o => !o) } });
+  const all = { ...FIND_LABELS, ...labels };
+  useBinding({ on, id: FIND_LEAF, run: { label: all.title, run: () => setOpen(o => !o) } });
   const shape = JSON.stringify(all);
   const context = React.useMemo(() => ({ registry, setOpen, labels: JSON.parse(shape) as Required<FindLabels> }), [registry, shape]);
   return (
     <FindContext.Provider value={context}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-180">
+        <DialogContent showCloseButton={false} className={FIND_CONTENT}>
           <DialogTitle className="sr-only">{all.title}</DialogTitle>
           {open && <Find />}
         </DialogContent>
@@ -162,13 +152,19 @@ export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
   );
 }
 
-const FIND = "find";
+const FIND_LEAF = "find";
 
-/** The top bar's field: opens the search, its keys beside. */
+/** The top bar's field: a button dressed as the search, opening it, its keys beside. */
 export function FindField({ className }: { className?: string }) {
   const { setOpen, labels } = useFind("FindField");
-  const keys = useKeymap().bound.get(FIND)?.sequence;
-  return <HeaderSearch data-slot="find-field" placeholder={labels.placeholder} shortcut={keys ?? ""} onClick={() => setOpen(true)} className={className} />; // keys land after FindProvider's binding effect: one empty keycap, never the palette's
+  const keys = useKeymap().bound.get(FIND_LEAF)?.sequence;
+  return (
+    <button type="button" data-slot="find-field" onClick={() => setOpen(true)} className={cn(FIND_FIELD, className)}>
+      <UiIcon name="search" />
+      <span className={FIND_FIELD_PLACEHOLDER}>{labels.placeholder}</span>
+      <Kbd>{keys ?? ""}</Kbd>{/* keys land after FindProvider's binding effect: one empty keycap first */}
+    </button>
+  );
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -180,10 +176,11 @@ function tier(term: string, text: string): number {
   if (text.split(/[^\p{L}\p{N}]+/u).some(w => w.startsWith(term))) return 0.7;
   if (text.includes(term)) return 0.5;
   // shortcut: letters in order, no edit distance; a typo that reorders letters misses
-  if (term.length < 3) return 0;
+  const letters = [...term];
+  if (letters.length < 3) return 0;
   let i = 0;
-  for (const c of text) if (c === term[i]) i++;
-  return i === term.length ? 0.2 : 0;
+  for (const c of text) if (c === letters[i]) i++;
+  return i === letters.length ? 0.2 : 0;
 }
 
 /** Every word must match the title or a keyword (worth .6: a keyword never leads alone), the weakest counts; the whole query against the title first. */
@@ -200,7 +197,7 @@ function quality(query: string, title: string, extra: readonly string[]): number
 }
 
 const STORE = "ev-find";
-interface Kept {
+export interface Kept {
   /** By `<section>/<row>`: runs, and the last one's time in ms. */
   uses: Record<string, [number, number]>;
   /** What was typed when a row ran, newest first. */
@@ -228,7 +225,7 @@ interface Section extends FindSection {
   order: number;
 }
 
-interface Item {
+export interface Item {
   key: string;
   section: Section;
   row: FindRow;
@@ -242,25 +239,40 @@ interface Group {
   total: number;
 }
 
+/** The open search: what is typed, the section it is narrowed to, the row ↑↓ or the pointer chose. */
+export interface State {
+  text: string;
+  narrow: string | null;
+  active: string | null;
+}
+
+export interface Arranged {
+  sections: ReadonlyMap<string, Section>;
+  narrowed: Section | null;
+  directory: boolean;
+  recentSection: Section;
+  recent: Item[];
+  banded: Item[];
+  inBand: ReadonlySet<string>;
+  groups: Group[];
+  folded: ReadonlySet<string>;
+  flat: Item[];
+  current: Item | undefined;
+}
+
 const isSign = (p: string) => /^[^\p{L}\p{N}]+$/u.test(p);
 
-function Find() {
-  const { registry, setOpen, labels } = useFind("Find");
-  React.useSyncExternalStore(registry.subscribe, registry.version, registry.version);
-  const keymap = useKeymap();
-  const scopes = useScopes();
-  const [kept, setKept] = React.useState(readKept);
-  const keep = (k: Kept) => {
-    writeKept(k);
-    setKept(k);
-  };
-  const [text, setText] = React.useState("");
-  const [narrow, setNarrow] = React.useState<string | null>(null);
-  const [active, setActive] = React.useState<string | null>(null);
-  const pointer = React.useRef<[number, number] | null>(null);
-  const list = React.useRef<HTMLDivElement>(null);
-  const id = React.useId();
-
+/** What the open search shows: the twin of the Rust core's `Find::view`, pinned by tests/fixtures/find/. */
+export function arrange(
+  entries: Iterable<Entry>,
+  bound: ReadonlyMap<string, HelpRow>,
+  scopes: ReadonlyMap<string, Scoped>,
+  kept: Kept,
+  labels: Required<FindLabels>,
+  { text, narrow, active }: State,
+  now: number,
+  act: { leaf: (id: string) => void; again: (text: string) => void },
+): Arranged {
   const sections = new Map<string, Section>();
   const rows: Item[] = [];
   const seen = new Set<string>();
@@ -278,23 +290,22 @@ function Find() {
     seen.add(key);
     rows.push({ key, section, row, keys, q: 1 });
   };
-  for (const { section, rows: rs } of registry.entries.values())
+  for (const { section, rows: rs } of entries)
     for (const row of rs) {
       if (row.binding !== undefined) named.add(row.binding);
-      add(section, row, row.binding === undefined ? undefined : keymap.bound.get(row.binding)?.sequence);
+      add(section, row, row.binding === undefined ? undefined : bound.get(row.binding)?.sequence);
     }
-  for (const [leaf, help] of keymap.bound) {
-    if (leaf === FIND || named.has(leaf)) continue;
+  for (const [leaf, help] of bound) {
+    if (leaf === FIND_LEAF || named.has(leaf)) continue;
     const at = scopes.get(leaf);
     if (at === undefined) throw new Error(`bound leaf "${leaf}" is in no scope`);
     const section = at.labels.length === 0 ? { id: "keys", title: labels.actions, prefix: ">", verb: labels.run } : { id: `keys:${at.keys.join("")}`, title: at.labels.join(" › "), prefix: at.keys.join(""), verb: labels.run };
-    add(section, { id: leaf, title: help.label, run: () => keymap.run(leaf) }, help.sequence);
+    add(section, { id: leaf, title: help.label, run: () => act.leaf(leaf) }, help.sequence);
   }
 
   const narrowed = narrow === null ? null : (sections.get(narrow) ?? null);
   const query = fold(text.trim());
   const directory = query === "" && narrowed === null;
-  const now = Date.now();
   const boost = (key: string) => {
     const use = kept.uses[key];
     if (use === undefined) return 0;
@@ -322,14 +333,74 @@ function Find() {
     .sort((a, b) => titled(b.section) - titled(a.section) || (b.items[0]?.q ?? 0) - (a.items[0]?.q ?? 0) || a.section.order - b.section.order);
 
   const recentSection: Section = { id: "recent", title: labels.recent, prefix: "", verb: labels.again, order: -1 };
-  const recent: Item[] =
-    directory
-      ? kept.recent.map(r => ({ key: `recent/${r}`, section: recentSection, row: { id: r, title: r, icon: <UiIcon name="search" className="size-4" />, run: () => setText(r) }, keys: undefined, q: 1 }))
-      : [];
+  const recent: Item[] = directory
+    ? kept.recent.map(r => ({ key: `recent/${r}`, section: recentSection, row: { id: r, title: r, icon: <UiIcon name="search" className="size-4" />, run: () => act.again(r) }, keys: undefined, q: 1 }))
+    : [];
   const folded = new Set(kept.folded);
   const flat = [...recent, ...banded, ...groups.flatMap(g => (folded.has(g.section.id) ? [] : g.items))];
   const chosen = active === null ? undefined : flat.find(r => r.key === active);
   const current = chosen ?? (query === "" ? undefined : (flat.find(r => r.row.disabled === undefined) ?? flat[0]));
+  return { sections, narrowed, directory, recentSection, recent, banded, inBand, groups, folded, flat, current };
+}
+
+/** `raw` typed into the search: a section's prefix narrows to it. */
+export function typed(raw: string, state: State, view: Arranged): State {
+  if (state.narrow === null) {
+    const into = [...view.sections.values()].filter(s => (isSign(s.prefix) ? raw.startsWith(s.prefix) : raw.startsWith(`${s.prefix} `))).sort((a, b) => b.prefix.length - a.prefix.length)[0];
+    if (into !== undefined) return { narrow: into.id, text: raw.slice(into.prefix.length).trimStart(), active: null };
+  }
+  return { ...state, text: raw, active: null };
+}
+
+/** A key in the search's input: the state after it, whether the input is kept from it, and the row ↵ chose. */
+export function press(key: string, state: State, view: Arranged): { state: State; held: boolean; choose?: Item } {
+  const { flat, current, banded, inBand, recentSection } = view;
+  const at = current === undefined ? -1 : flat.indexOf(current);
+  const go = (i: number) => {
+    const to = flat[(i + flat.length) % flat.length];
+    return { state: to === undefined ? state : { ...state, active: to.key }, held: true };
+  };
+  switch (key) {
+    case "ArrowDown":
+      return go(at + 1);
+    case "ArrowUp":
+      return go(at === -1 ? -1 : at - 1);
+    case "Tab": {
+      if (banded.length === 0) return { state, held: false };
+      const sectionsFirst = flat.find(r => !inBand.has(r.key) && r.section !== recentSection);
+      const to = current !== undefined && inBand.has(current.key) ? sectionsFirst : banded[0];
+      return { state: to === undefined ? state : { ...state, active: to.key }, held: true };
+    }
+    case "Enter":
+      return current === undefined ? { state, held: true } : { state, held: true, choose: current };
+    case "Backspace":
+      if (state.text === "" && state.narrow !== null) return { state: { ...state, narrow: null, active: null }, held: true };
+      return { state, held: false };
+    default:
+      return { state, held: false };
+  }
+}
+
+function Find() {
+  const { registry, setOpen, labels } = useFind("Find");
+  React.useSyncExternalStore(registry.subscribe, registry.version, registry.version);
+  const keymap = useKeymap();
+  const scopes = useScopes();
+  const [kept, setKept] = React.useState(readKept);
+  const keep = (k: Kept) => {
+    writeKept(k);
+    setKept(k);
+  };
+  const [state, setState] = React.useState<State>({ text: "", narrow: null, active: null });
+  const pointer = React.useRef<[number, number] | null>(null);
+  const list = React.useRef<HTMLDivElement>(null);
+  const id = React.useId();
+
+  const view = arrange(registry.entries.values(), keymap.bound, scopes, kept, labels, state, Date.now(), {
+    leaf: leaf => keymap.run(leaf),
+    again: text => setState(s => ({ ...s, text })),
+  });
+  const { narrowed, directory, recentSection, recent, banded, groups, folded, flat, current } = view;
 
   React.useEffect(() => {
     if (current === undefined) return;
@@ -339,58 +410,19 @@ function Find() {
   const choose = (item: Item) => {
     if (item.row.disabled !== undefined) return;
     if (item.section === recentSection) return item.row.run();
-    const typed = text.trim();
+    const typedNow = state.text.trim();
     const [count] = kept.uses[item.key] ?? [0];
-    keep({ ...kept, uses: { ...kept.uses, [item.key]: [count + 1, Date.now()] }, recent: typed === "" ? kept.recent : [typed, ...kept.recent.filter(r => fold(r) !== fold(typed))].slice(0, RECENT) });
+    keep({ ...kept, uses: { ...kept.uses, [item.key]: [count + 1, Date.now()] }, recent: typedNow === "" ? kept.recent : [typedNow, ...kept.recent.filter(r => fold(r) !== fold(typedNow))].slice(0, RECENT) });
     setOpen(false);
     item.row.run();
   };
 
-  const type = (raw: string) => {
-    setActive(null);
-    if (narrow === null) {
-      const into = [...sections.values()].filter(s => (isSign(s.prefix) ? raw.startsWith(s.prefix) : raw.startsWith(`${s.prefix} `))).sort((a, b) => b.prefix.length - a.prefix.length)[0];
-      if (into !== undefined) {
-        setNarrow(into.id);
-        return setText(raw.slice(into.prefix.length).trimStart());
-      }
-    }
-    setText(raw);
-  };
-
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const at = current === undefined ? -1 : flat.indexOf(current);
-    const go = (i: number) => {
-      const to = flat[(i + flat.length) % flat.length];
-      if (to !== undefined) setActive(to.key);
-    };
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        return go(at + 1);
-      case "ArrowUp":
-        e.preventDefault();
-        return go(at === -1 ? -1 : at - 1);
-      case "Tab": {
-        if (banded.length === 0) return;
-        e.preventDefault();
-        const sectionsFirst = flat.find(r => !inBand.has(r.key) && r.section !== recentSection);
-        const to = current !== undefined && inBand.has(current.key) ? sectionsFirst : banded[0];
-        if (to !== undefined) setActive(to.key);
-        return;
-      }
-      case "Enter":
-        e.preventDefault();
-        if (current !== undefined) choose(current);
-        return;
-      case "Backspace":
-        if (text === "" && narrow !== null) {
-          e.preventDefault();
-          setNarrow(null);
-          setActive(null);
-        }
-        return;
-    }
+    const next = press(e.key, state, view);
+    if (!next.held) return;
+    e.preventDefault();
+    setState(next.state);
+    if (next.choose !== undefined) choose(next.choose);
   };
 
   const toggle = (section: string) => keep({ ...kept, folded: folded.has(section) ? kept.folded.filter(f => f !== section) : [...kept.folded, section] });
@@ -412,15 +444,15 @@ function Find() {
           const at: [number, number] = [e.screenX, e.screenY];
           const moved = pointer.current === null || pointer.current[0] !== at[0] || pointer.current[1] !== at[1];
           pointer.current = at;
-          if (moved && !on) setActive(item.key);
+          if (moved && !on) setState(s => ({ ...s, active: item.key }));
         }}
         onClick={() => choose(item)}
-        className={cn(COMMAND_ITEM, "min-h-(--control-h-md) gap-2.5 py-1 text-body", !on && "text-ink-mid", item.row.disabled === undefined && "cursor-pointer")}
+        className={cn(COMMAND_ITEM, FIND_ROW, !on && FIND_ROW_IDLE, item.row.disabled === undefined && FIND_ROW_RUNNABLE)}
       >
-        <span className="flex size-4 shrink-0 items-center justify-center text-ink-soft [&_svg]:size-4">{item.row.icon}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className={FIND_ROW_GLYPH}>{item.row.icon}</span>
+        <span className={FIND_ROW_TEXT}>
           <span className="truncate">{item.row.title}</span>
-          {item.row.subtitle !== undefined && <span className="truncate text-caption text-ink-soft">{item.row.subtitle}</span>}
+          {item.row.subtitle !== undefined && <span className={FIND_ROW_SUBTITLE}>{item.row.subtitle}</span>}
         </span>
         {inBandRow && <Badge>{item.section.title}</Badge>}
         {item.keys !== undefined && <Kbd>{item.keys}</Kbd>}
@@ -433,18 +465,18 @@ function Find() {
       type="button"
       tabIndex={-1}
       onClick={section === undefined ? undefined : () => toggle(section)}
-      className={cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, "flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left")}
+      className={cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, FIND_HEADING)}
     >
       <span>{title}</span>
-      {count !== undefined && <span className="text-ink-faint tabular-nums">{count}</span>}
-      {section !== undefined && <UiIcon name={folded.has(section) ? "chevron-right" : "chevron-down"} className="ml-auto size-3.5" />}
+      {count !== undefined && <span className={FIND_COUNT}>{count}</span>}
+      {section !== undefined && <UiIcon name={folded.has(section) ? "chevron-right" : "chevron-down"} className={FIND_FOLD} />}
     </button>
   );
 
   return (
-    <div data-slot="find" className="flex max-h-[70vh] flex-col">
-      <div className="flex h-(--control-h-xl) shrink-0 items-center gap-2 border-b border-border px-3">
-        <UiIcon name="search" className="size-4 shrink-0 text-ink-soft" />
+    <div data-slot="find" className={FIND}>
+      <div className={FIND_BAR}>
+        <UiIcon name="search" className={FIND_BAR_GLYPH} />
         {narrowed !== null && <Badge>{narrowed.title}</Badge>}
         <input
           autoFocus
@@ -454,14 +486,14 @@ function Find() {
           aria-activedescendant={current === undefined ? undefined : `${id}-${flat.indexOf(current)}`}
           autoComplete="off"
           spellCheck={false}
-          value={text}
+          value={state.text}
           placeholder={labels.placeholder}
-          onChange={e => type(e.target.value)}
+          onChange={e => setState(typed(e.target.value, state, view))}
           onKeyDown={onKeyDown}
-          className="h-full min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-soft"
+          className={FIND_INPUT}
         />
       </div>
-      <div ref={list} id={`${id}-list`} role="listbox" className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-1.5">
+      <div ref={list} id={`${id}-list`} role="listbox" className={FIND_LIST}>
         {recent.length > 0 && (
           <div data-slot="find-section">
             {heading(labels.recent)}
@@ -469,25 +501,17 @@ function Find() {
           </div>
         )}
         {banded.length > 0 && (
-          <div data-slot="find-band" className="border-b border-border-subtle pt-1.5 pb-1.5">
+          <div data-slot="find-band" className={FIND_BAND}>
             {banded.map(r => row(r, true))}
           </div>
         )}
-        <div className={cn("pt-1.5", directory && "gap-1.5 sm:columns-2")}>
+        <div className={cn(FIND_SECTIONS, directory && FIND_DIRECTORY)}>
           {groups.map(g => (
-            <div key={g.section.id} data-slot="find-section" className="mb-1.5 break-inside-avoid rounded-panel border border-border-subtle p-1">
+            <div key={g.section.id} data-slot="find-section" className={FIND_SECTION}>
               {heading(g.section.title, g.total, g.section.id)}
               {!folded.has(g.section.id) && g.items.map(r => row(r, false))}
               {!folded.has(g.section.id) && g.items.length < g.total && (
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => {
-                    setNarrow(g.section.id);
-                    setActive(null);
-                  }}
-                  className="flex w-full items-center gap-1 rounded-row px-2 py-1 text-left text-caption text-ink-soft hover:bg-hover hover:text-ink"
-                >
+                <button type="button" tabIndex={-1} onClick={() => setState(s => ({ ...s, narrow: g.section.id, active: null }))} className={FIND_MORE}>
                   {labels.all} <span className="tabular-nums">{g.total}</span>
                   <UiIcon name="chevron-right" className="size-3.5" />
                 </button>
@@ -495,26 +519,26 @@ function Find() {
             </div>
           ))}
         </div>
-        {flat.length === 0 && groups.length === 0 && <p className="px-2 py-6 text-center text-body-s text-ink-soft">{labels.empty}</p>}
+        {flat.length === 0 && groups.length === 0 && <p className={FIND_EMPTY}>{labels.empty}</p>}
       </div>
-      <div data-slot="find-footer" className={cn(COMMAND_PALETTE_HINTS, "shrink-0")}>
-        <span className={COMMAND_PALETTE_HINT}>
+      <div data-slot="find-footer" className={FIND_FOOTER}>
+        <span className={FIND_HINT}>
           <Kbd>↑↓</Kbd>
           {labels.move}
         </span>
         {current !== undefined && (
-          <span className={cn(COMMAND_PALETTE_HINT, "min-w-0", current.row.disabled !== undefined && "text-accent-warn")}>
+          <span className={cn(FIND_HINT, "min-w-0", current.row.disabled !== undefined && FIND_HINT_WARN)}>
             <Kbd>↵</Kbd>
             <span className="truncate">{current.row.disabled ?? current.section.verb}</span>
           </span>
         )}
         {banded.length > 0 && (
-          <span className={COMMAND_PALETTE_HINT}>
+          <span className={FIND_HINT}>
             <Kbd>Tab</Kbd>
             {labels.jump}
           </span>
         )}
-        <span className={cn(COMMAND_PALETTE_HINT, "ml-auto")}>
+        <span className={cn(FIND_HINT, "ml-auto")}>
           <Kbd>esc</Kbd>
           {labels.close}
         </span>

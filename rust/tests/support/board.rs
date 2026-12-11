@@ -65,7 +65,6 @@ fn standalone(title: &str, fragment: &str) -> String {
 fn room(name: &str) -> &'static str {
 	match name {
 		"AccountSettingsDialog" => " col-span-full min-h-[48rem]",
-		"CommandPalette" => " min-h-[28rem]",
 		"Aside" | "Settings" => " col-span-full",
 		_ => "",
 	}

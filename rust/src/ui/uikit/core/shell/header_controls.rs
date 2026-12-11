@@ -1,5 +1,5 @@
 /// One entry of a `NotificationBell`. Mirrors the TS `HeaderNotification`;
-/// the TS fields take any node, these take text, like `CommandPaletteItem`.
+/// the TS fields take any node, these take text.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HeaderNotification {
 	/// Reported to `on_select`.

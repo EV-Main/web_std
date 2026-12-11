@@ -36,7 +36,6 @@ pub const ASIDE_RAIL: &str = "Panels";
 pub const WORKSPACE_TAB_CLOSE: &str = "Close tab";
 
 pub const HEADER_BALANCE: &str = "Balance:";
-pub const HEADER_SEARCH: &str = "Search or jump to…";
 pub const NOTIFICATION_BELL_TRIGGER: &str = "Notifications";
 pub const NOTIFICATION_BELL_EMPTY: &str = "No notifications";
 

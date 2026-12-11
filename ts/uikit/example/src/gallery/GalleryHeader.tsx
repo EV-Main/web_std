@@ -1,16 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  CommandPalette,
-  HeaderBalance,
-  HeaderSearch,
-  NotificationBell,
-  SmartHeader,
-  Switch,
-  Label,
-  useCommandPaletteShortcut,
-  type CommandPaletteGroup,
-  type HeaderNotification,
-} from "@evinvest/uikit";
+import { useEffect, useState } from "react";
+import { FindField, HeaderBalance, NotificationBell, SmartHeader, Switch, Label, useSection, type HeaderNotification } from "@evinvest/uikit";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { navigate } from "./router";
 import { ENTRIES, TIERS, entryPath, type Entry } from "./registry";
@@ -49,30 +38,23 @@ function Bell() {
   return <NotificationBell notifications={notifications} onSelect={(id) => setRead((r) => [...r, id])} />;
 }
 
-function groupFor(tier: (typeof TIERS)[number]): CommandPaletteGroup[] {
-  const items = ENTRIES.filter((e: Entry) => e.tier === tier.id).map((e) => ({
-    id: entryPath(e),
-    label: e.title,
-    keywords: [tier.label],
-    onSelect: () => navigate(entryPath(e)),
-  }));
-  return items.length > 0 ? [{ id: tier.id, heading: tier.label, items }] : [];
+function TierSection({ tier }: { tier: (typeof TIERS)[number] }) {
+  useSection(
+    { id: tier.id, title: tier.label, prefix: tier.id, verb: "Open" },
+    ENTRIES.filter((e: Entry) => e.tier === tier.id).map(e => ({ id: e.id, title: e.title, run: () => navigate(entryPath(e)) })),
+  );
+  return null;
+}
+
+function ThemeSection() {
+  useSection(
+    { id: "theme", title: "Theme", prefix: "theme", verb: "Switch" },
+    THEMES.map(t => ({ id: t, title: `Switch to ${THEME_LABEL[t]}`, run: () => setTheme(t) })),
+  );
+  return null;
 }
 
 export function GalleryHeader({ theme, compare, title }: { theme: Theme; compare: boolean; title: string }) {
-  const [open, setOpen] = useState(false);
-  useCommandPaletteShortcut(() => setOpen(true));
-  const groups = useMemo<CommandPaletteGroup[]>(
-    () => [
-      ...TIERS.flatMap(groupFor),
-      {
-        id: "theme",
-        heading: "Theme",
-        items: THEMES.map((t) => ({ id: `theme-${t}`, label: `Switch to ${THEME_LABEL[t]}`, onSelect: () => setTheme(t) })),
-      },
-    ],
-    [],
-  );
   return (
     <>
       <SmartHeader
@@ -81,7 +63,7 @@ export function GalleryHeader({ theme, compare, title }: { theme: Theme; compare
         start={<span className="text-body text-ink-mid truncate">{title}</span>}
         end={
           <>
-            <HeaderSearch onClick={() => setOpen(true)} placeholder="Jump to a page…" />
+            <FindField />
             <LiveBalance />
             <Bell />
             <span className="flex items-center gap-2">
@@ -94,7 +76,10 @@ export function GalleryHeader({ theme, compare, title }: { theme: Theme; compare
           </>
         }
       />
-      <CommandPalette open={open} onOpenChange={setOpen} groups={groups} labels={{ placeholder: "Jump to a page or switch the theme…" }} />
+      {TIERS.map(tier => (
+        <TierSection key={tier.id} tier={tier} />
+      ))}
+      <ThemeSection />
     </>
   );
 }

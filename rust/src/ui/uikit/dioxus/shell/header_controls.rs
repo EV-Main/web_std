@@ -4,18 +4,12 @@ use ev_lib_classes::{Icon, copy};
 pub use crate::ui::uikit::core::HeaderNotification;
 use crate::{
 	cn,
-	ui::{
-		keymap::Platform,
-		uikit::{
-			core::COMMAND_PALETTE,
-			dioxus::{
-				HEADER_BALANCE_BASE, HEADER_BALANCE_CHEVRON, HEADER_BALANCE_FIGURE, HEADER_BALANCE_INTERACTIVE, HEADER_BALANCE_LABEL, HEADER_BALANCE_SKELETON, HEADER_SEARCH_BASE,
-				HEADER_SEARCH_PLACEHOLDER, ICON_BUTTON_BASE, IconButtonVariant, Kbd, NOTIFICATION_BELL_CONTENT, NOTIFICATION_BELL_EMPTY, NOTIFICATION_BELL_FOOTER, NOTIFICATION_BELL_ITEM,
-				NOTIFICATION_BELL_ITEM_BODY, NOTIFICATION_BELL_ITEM_DESCRIPTION, NOTIFICATION_BELL_ITEM_DOT, NOTIFICATION_BELL_ITEM_DOT_READ, NOTIFICATION_BELL_ITEM_DOT_UNREAD,
-				NOTIFICATION_BELL_ITEM_TIME, NOTIFICATION_BELL_ITEM_TITLE, NOTIFICATION_BELL_ITEM_TITLE_UNREAD, NOTIFICATION_BELL_LIST, NOTIFICATION_BELL_TRIGGER, NOTIFICATION_DOT, Popover,
-				PopoverContent, PopoverTrigger, Size, Skeleton, Slot, Tone, button_classes, icon_button_size_class, primitives::icon_shapes,
-			},
-		},
+	ui::uikit::dioxus::{
+		HEADER_BALANCE_BASE, HEADER_BALANCE_CHEVRON, HEADER_BALANCE_FIGURE, HEADER_BALANCE_INTERACTIVE, HEADER_BALANCE_LABEL, HEADER_BALANCE_SKELETON, ICON_BUTTON_BASE, IconButtonVariant,
+		NOTIFICATION_BELL_CONTENT, NOTIFICATION_BELL_EMPTY, NOTIFICATION_BELL_FOOTER, NOTIFICATION_BELL_ITEM, NOTIFICATION_BELL_ITEM_BODY, NOTIFICATION_BELL_ITEM_DESCRIPTION,
+		NOTIFICATION_BELL_ITEM_DOT, NOTIFICATION_BELL_ITEM_DOT_READ, NOTIFICATION_BELL_ITEM_DOT_UNREAD, NOTIFICATION_BELL_ITEM_TIME, NOTIFICATION_BELL_ITEM_TITLE,
+		NOTIFICATION_BELL_ITEM_TITLE_UNREAD, NOTIFICATION_BELL_LIST, NOTIFICATION_BELL_TRIGGER, NOTIFICATION_DOT, Popover, PopoverContent, PopoverTrigger, Size, Skeleton, Slot, Tone,
+		button_classes, icon_button_size_class, primitives::icon_shapes,
 	},
 };
 
@@ -163,44 +157,6 @@ pub fn NotificationBell(
 	}
 }
 
-/// A button dressed as the search field; it opens the palette rather than
-/// taking input. Mirrors the TS `HeaderSearch`.
-///
-/// The hint reads "Ctrl+k" on the server and on the first client render, so
-/// the two agree; on Apple platforms the `wasm` build then switches it to "⌘k".
-#[component]
-pub fn HeaderSearch(
-	/// The field text; "Search or jump to…".
-	placeholder: Option<String>,
-	/// The shortcut hint at the end. Default: "⌘k" on Apple platforms, "Ctrl+k"
-	/// elsewhere.
-	shortcut: Option<String>,
-	onclick: Option<EventHandler<MouseEvent>>,
-	#[props(default)] class: String,
-) -> Element {
-	let platform = use_platform();
-	let cls = cn!(HEADER_SEARCH_BASE, class);
-	let placeholder = placeholder.unwrap_or_else(|| copy::HEADER_SEARCH.to_owned());
-	let hint = shortcut.unwrap_or_else(|| COMMAND_PALETTE.render(platform()));
-	rsx! {
-		button {
-			r#type: "button",
-			class: cls,
-			"data-slot": Slot::HeaderSearch.as_str(),
-			onclick: move |e| {
-				if let Some(h) = onclick {
-					h.call(e);
-				}
-			},
-			Glyph { class: "size-4",
-				{icon_shapes(Icon::Search)}
-			}
-			span { class: HEADER_SEARCH_PLACEHOLDER, {placeholder} }
-			Kbd { {hint} }
-		}
-	}
-}
-
 #[component]
 fn NotificationRow(notification: HeaderNotification, on_select: Option<EventHandler<String>>) -> Element {
 	let HeaderNotification {
@@ -239,22 +195,6 @@ fn NotificationRow(notification: HeaderNotification, on_select: Option<EventHand
 			}
 		}
 	}
-}
-
-/// Read after mount, so the server render and the first client render agree.
-fn use_platform() -> Signal<Platform> {
-	let platform = use_signal(|| Platform::Other);
-	#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-	{
-		let mut platform = platform;
-		use_effect(move || {
-			let next = Platform::current();
-			if *platform.peek() != next {
-				platform.set(next);
-			}
-		});
-	}
-	platform
 }
 
 /// The TS `UiIcon` frame: a 24-unit lucide glyph drawn in the current ink.
@@ -475,36 +415,5 @@ mod tests {
 		assert!(trigger.contains("aspect-square"), "{trigger}");
 		assert!(trigger.contains("relative"), "{trigger}");
 		assert!(trigger.contains("ml-1"), "{trigger}");
-	}
-
-	#[test]
-	fn search_is_a_button_with_the_placeholder_and_the_shortcut() {
-		static CLICKS: AtomicUsize = AtomicUsize::new(0);
-		fn app() -> Element {
-			rsx! { HeaderSearch { onclick: |_| { CLICKS.fetch_add(1, Ordering::SeqCst); } } }
-		}
-		let mut harness = Harness::new(app);
-		let html = harness.html();
-		assert!(html.starts_with("<button type=\"button\""), "{html}");
-		assert!(html.contains("Search or jump to…"), "{html}");
-		assert!(html.contains("data-slot=\"kbd\""), "{html}");
-		assert!(html.contains(">Ctrl+k</kbd>"), "{html}");
-		let clicks = harness.listening("click");
-		assert_eq!(clicks.len(), 1, "{html}");
-		harness.click(clicks[0]);
-		assert_eq!(CLICKS.load(Ordering::SeqCst), 1);
-	}
-
-	#[test]
-	fn search_truncates_a_long_placeholder_and_keeps_the_hint() {
-		fn app() -> Element {
-			rsx! { HeaderSearch { placeholder: "Поиск по счетам, заявкам и контрагентам", shortcut: "/" } }
-		}
-		let html = render(app);
-		let text = html.split("Поиск по счетам").next().and_then(|b| b.rsplit("<span").next()).expect("placeholder");
-		assert!(text.contains("truncate"), "{text}");
-		assert!(text.contains("min-w-0"), "{text}");
-		assert!(html.contains(">/</kbd>"), "{html}");
-		assert!(!html.contains("Ctrl+k"), "{html}");
 	}
 }

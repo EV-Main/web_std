@@ -23,7 +23,7 @@ pub fn uikit() -> Vec<(&'static str, Vec<Ts>)> {
 		("key-help", vec![labels::<KeyHelpLabels>("KEY_HELP_LABELS")]),
 		("key-value", vec![labels::<KeyValueLabels>("KEY_VALUE_LABELS")]),
 		("date-time-picker", vec![labels::<DateTimePickerLabels>("DATE_TIME_PICKER_LABELS")]),
-		("command-palette", vec![labels::<CommandPaletteLabels>("COMMAND_PALETTE_LABELS")]),
+		("find", vec![labels::<FindLabels>("FIND_LABELS")]),
 		("chat-composer", vec![labels::<ChatComposerLabels>("CHAT_COMPOSER_LABELS")]),
 		("account-settings-dialog", vec![labels::<AccountSettingsDialogLabels>("ACCOUNT_SETTINGS_DIALOG_LABELS")]),
 		("accordion", vec![union::<AccordionType>("ACCORDION_TYPES", "AccordionType")]),

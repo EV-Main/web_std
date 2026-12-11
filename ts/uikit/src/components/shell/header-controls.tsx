@@ -1,6 +1,5 @@
 "use client";
 
-import { render } from "@evinvest/keymap";
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import {
@@ -11,8 +10,6 @@ import {
   HEADER_BALANCE_LABEL,
   HEADER_BALANCE_SETTLED,
   HEADER_BALANCE_SKELETON,
-  HEADER_SEARCH_BASE,
-  HEADER_SEARCH_PLACEHOLDER,
   NOTIFICATION_BELL_CONTENT,
   NOTIFICATION_BELL_EMPTY,
   NOTIFICATION_BELL_FOOTER,
@@ -31,11 +28,8 @@ import {
 } from "../../generated/header-controls";
 import { toneClasses, type Tone } from "../../generated/tone";
 import { AnimatedNumber } from "../derived/animated-number";
-import { COMMAND_PALETTE } from "../derived/command-palette";
 import { IconButton } from "../derived/icon-button";
-import { Kbd } from "../atomic/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "../atomic/popover";
-import { usePlatform } from "./keymap";
 import { Settled } from "./settled";
 import { Skeleton } from "../atomic/skeleton";
 import { UiIcon } from "../../icons/ui-icons";
@@ -182,33 +176,5 @@ export function NotificationBell({ notifications, onSelect, labels = {}, footer,
         {footer != null && <div className={NOTIFICATION_BELL_FOOTER}>{footer}</div>}
       </PopoverContent>
     </Popover>
-  );
-}
-
-export interface HeaderSearchProps extends React.ComponentProps<"button"> {
-  placeholder?: string;
-  /** The shortcut hint at the end. Default: `COMMAND_PALETTE` as the platform's keycaps read. */
-  shortcut?: string;
-}
-
-/** A button dressed as the search field; it opens the palette rather than taking input. */
-export function HeaderSearch({
-  placeholder = copy.HEADER_SEARCH,
-  shortcut,
-  className,
-  ...props
-}: HeaderSearchProps) {
-  const platformShortcut = render(COMMAND_PALETTE, usePlatform());
-  return (
-    <button
-      type="button"
-      data-slot="header-search"
-      className={cn(HEADER_SEARCH_BASE, className)}
-      {...props}
-    >
-      <UiIcon name="search" />
-      <span className={HEADER_SEARCH_PLACEHOLDER}>{placeholder}</span>
-      <Kbd>{shortcut ?? platformShortcut}</Kbd>
-    </button>
   );
 }

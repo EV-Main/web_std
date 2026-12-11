@@ -72,7 +72,6 @@ pub use chat_typing::ChatTyping;
 pub use checkbox::Checkbox;
 pub use collapsible::{Collapsible, CollapsibleContent, CollapsibleTrigger};
 pub use command::{Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut, *};
-pub use command_palette::{CommandPalette, CommandPaletteGroup, CommandPaletteItem, CommandPaletteLabels, use_command_palette_shortcut};
 pub use confirm_dialog::{ConfirmDialog, ConfirmDialogLabels};
 pub use container::Container;
 pub use context_menu::*;
@@ -83,13 +82,14 @@ pub use dropdown_menu::*;
 pub use empty::{Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle};
 pub use ev_lib_classes::{AccordionType, AccountMenuLabels, SidebarCollapsible, SidebarSide, SidebarVariant, ToggleGroupType};
 pub use field::{Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldLegendVariant, FieldSeparator, FieldSet, FieldTitle};
+pub use find::{FindField, FindLabels, FindProvider, FindRow, FindSection, use_section};
 pub use fonts::Fonts;
 // Site chrome — the footer grid and the 404/403/500 status pages. Both take
 // their copy and their mark from the caller; the kit carries no brand.
 pub use footer::{Footer, FooterLink, FooterLinkGroup, FooterOffice};
 pub use form::*;
 pub use form_row::FormRow;
-pub use header_controls::{HeaderBalance, HeaderNotification, HeaderSearch, NotificationBell, NotificationBellLabels};
+pub use header_controls::{HeaderBalance, HeaderNotification, NotificationBell, NotificationBellLabels};
 pub use hover_card::*;
 pub use icon_button::IconButton;
 pub use info_tip::*;

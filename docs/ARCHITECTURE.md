@@ -276,7 +276,7 @@ the full list is in [`ts/uikit/README.md`](../ts/uikit/README.md#limitations).
 ## The `keymap` library
 
 Scoped keybinds — the `keymap` Cargo feature (`ev_lib::keymap`) and `@evinvest/keymap`. One model
-for every surface that claims keys: the uikit (⌘K, the `Hotbar`, the TS `KeymapProvider`), tilers,
+for every surface that claims keys: the uikit (`FindProvider`, the `Hotbar`, the TS `KeymapProvider`), tilers,
 the apps behind a leader, and a component's own commands (an editor's Ctrl+B) in its element's layer.
 
 ```
@@ -436,7 +436,7 @@ the app hands the host goes through `Hosted` as the host-contract events:
 - `dispatch_undo(label, undo, redo)` — `ev:undo`: an entry for the page's one undo history; an
   `Err` from either future rejects it.
 
-A hosted element never adds a keydown listener of its own: the uikit binds its keys (⌘K) through
+A hosted element never adds a keydown listener of its own: the uikit binds its keys (`FindProvider`'s) through
 `Hosted` when it is there, and into the page's own keymap (one `window` capture listener) when the
 Rust app is the page. A TS element dispatches the same events (`dispatchKeymap`, `dispatchUndo`);
 the host side is the uikit's `KeymapProvider` (`elements`: the scope per tag) and `UndoProvider`,

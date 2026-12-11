@@ -30,7 +30,7 @@ export interface SmartHeaderProps extends Omit<React.ComponentProps<"div">, "chi
   toolbar?: React.ReactNode;
   /** The slim line on the page fill under the toolbar; shown in `default` only. */
   context?: React.ReactNode;
-  /** A `CommandPalette` or any panel that drops from the bar; shown in `search` only. */
+  /** A panel that drops from the bar; shown in `search` only. */
   palette?: React.ReactNode;
 }
 

@@ -36,6 +36,15 @@ Rust crate and its TypeScript mirror at once.
 
 ### Breaking
 
+- **One palette: `CommandPalette` is gone, `FindProvider` is the kit's search in TS and Rust** (#304).
+  Removed: `CommandPalette`, `COMMAND_PALETTE`, `useCommandPaletteShortcut` and their types (Rust:
+  `CommandPalette`, `CommandPaletteGroup`, `CommandPaletteItem`, `CommandPaletteLabels`,
+  `use_command_palette_shortcut`), and `HeaderSearch`: `FindField` is the top bar's trigger. A
+  caller handing in groups registers `useSection`s under one `FindProvider`; an app binding its own
+  palette to Ctrl+K binds it with `useBinding` / `use_binding`. Rust gains `FindProvider`,
+  `use_section`, `FindField`, `FindSection`, `FindRow`, `FindLabels` over one core ranking, pinned
+  with TS by `tests/fixtures/find/`; its `on` binds at the page's root.
+
 - **`AccountMenu` takes an `AccountView`, and has Rust twins** (`@evinvest/uikit` 0.38,
   `ev_lib` 0.36.1). `account` is the generated `AccountView` (`ev_lib::accounts`): signed out,
   the trigger reads "Sign in" and the menu holds a "Sign in with <Provider>" entry per offer;

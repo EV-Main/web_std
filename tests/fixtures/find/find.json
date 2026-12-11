@@ -1,0 +1,753 @@
+{
+  "now": 1700000000000,
+  "entries": [
+    {
+      "section": {
+        "id": "places",
+        "title": "Places",
+        "prefix": "place",
+        "verb": "Open"
+      },
+      "rows": [
+        {
+          "id": "0",
+          "title": "Aquafix · Guillotière",
+          "subtitle": "2 reviews suspended · lyon@aquafix.top",
+          "keywords": [
+            "1 rue de la République, Lyon"
+          ]
+        },
+        {
+          "id": "1",
+          "title": "Aquafix · Part-Dieu",
+          "subtitle": "lyon@aquafix.top",
+          "keywords": [
+            "2 rue de la République, Lyon"
+          ]
+        },
+        {
+          "id": "2",
+          "title": "Débouchage Lyon 3",
+          "subtitle": "lyon@aquafix.top",
+          "keywords": [
+            "3 rue de la République, Lyon"
+          ]
+        },
+        {
+          "id": "3",
+          "title": "Plombier Villeurbanne",
+          "subtitle": "lyon@aquafix.top",
+          "keywords": [
+            "4 rue de la République, Lyon"
+          ]
+        },
+        {
+          "id": "4",
+          "title": "Chauffage Croix-Rousse",
+          "subtitle": "lyon@aquafix.top",
+          "keywords": [
+            "5 rue de la République, Lyon"
+          ],
+          "disabled": "Removed: restore it from the trash first"
+        },
+        {
+          "id": "5",
+          "title": "Chauffage Lyon 7",
+          "subtitle": "lyon@aquafix.top",
+          "keywords": [
+            "6 rue de la République, Lyon"
+          ]
+        },
+        {
+          "id": "open",
+          "title": "Open places",
+          "binding": "go-places"
+        }
+      ]
+    },
+    {
+      "section": {
+        "id": "gmails",
+        "title": "Gmails",
+        "prefix": "gmail",
+        "verb": "Open"
+      },
+      "rows": [
+        {
+          "id": "0",
+          "title": "ops1.aquafix@gmail.com",
+          "subtitle": "0 GBPs"
+        },
+        {
+          "id": "1",
+          "title": "ops2.aquafix@gmail.com",
+          "subtitle": "1 GBPs"
+        },
+        {
+          "id": "2",
+          "title": "ops3.aquafix@gmail.com",
+          "subtitle": "2 GBPs"
+        },
+        {
+          "id": "3",
+          "title": "ops4.aquafix@gmail.com",
+          "subtitle": "0 GBPs"
+        },
+        {
+          "id": "4",
+          "title": "ops5.aquafix@gmail.com",
+          "subtitle": "1 GBPs"
+        },
+        {
+          "id": "5",
+          "title": "ops6.aquafix@gmail.com",
+          "subtitle": "2 GBPs"
+        },
+        {
+          "id": "6",
+          "title": "ops7.aquafix@gmail.com",
+          "subtitle": "0 GBPs"
+        },
+        {
+          "id": "7",
+          "title": "ops8.aquafix@gmail.com",
+          "subtitle": "1 GBPs"
+        },
+        {
+          "id": "8",
+          "title": "ops9.aquafix@gmail.com",
+          "subtitle": "2 GBPs"
+        }
+      ]
+    },
+    {
+      "section": {
+        "id": "people",
+        "title": "People",
+        "prefix": "@",
+        "verb": "Message"
+      },
+      "rows": [
+        {
+          "id": "Ana",
+          "title": "Ana",
+          "subtitle": "Operator"
+        },
+        {
+          "id": "Paul",
+          "title": "Paul",
+          "subtitle": "Operator"
+        },
+        {
+          "id": "Léa",
+          "title": "Léa",
+          "subtitle": "Operator"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "the empty search is a directory: recent searches first, three rows a section",
+      "kept": {
+        "uses": {},
+        "recent": [
+          "aqua",
+          "lead"
+        ],
+        "folded": []
+      },
+      "expect": {
+        "narrow": null,
+        "text": "",
+        "recent": [
+          "recent/aqua",
+          "recent/lead"
+        ],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0",
+              "places/1",
+              "places/2"
+            ],
+            "total": 7
+          },
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/0",
+              "gmails/1",
+              "gmails/2"
+            ],
+            "total": 9
+          },
+          {
+            "section": "people",
+            "items": [
+              "people/Ana",
+              "people/Paul",
+              "people/Léa"
+            ],
+            "total": 3
+          }
+        ],
+        "current": null
+      }
+    },
+    {
+      "name": "a query bands its best matches across sections",
+      "typed": [
+        "aqua"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "aqua",
+        "recent": [],
+        "band": [
+          "places/0",
+          "places/1",
+          "gmails/0",
+          "gmails/1"
+        ],
+        "groups": [
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/2",
+              "gmails/3",
+              "gmails/4",
+              "gmails/5",
+              "gmails/6",
+              "gmails/7",
+              "gmails/8"
+            ],
+            "total": 7
+          },
+          {
+            "section": "places",
+            "items": [
+              "places/2",
+              "places/3",
+              "places/4",
+              "places/5"
+            ],
+            "total": 4
+          }
+        ],
+        "current": "places/0"
+      }
+    },
+    {
+      "name": "accents fold away",
+      "typed": [
+        "guillotiere"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "guillotiere",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0"
+            ],
+            "total": 1
+          }
+        ],
+        "current": "places/0"
+      }
+    },
+    {
+      "name": "a keyword matches, weaker than a title",
+      "typed": [
+        "republique"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "republique",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0",
+              "places/1",
+              "places/2",
+              "places/3",
+              "places/4",
+              "places/5"
+            ],
+            "total": 6
+          }
+        ],
+        "current": "places/0"
+      }
+    },
+    {
+      "name": "a word and a space narrow to its section",
+      "typed": [
+        "place aqu"
+      ],
+      "expect": {
+        "narrow": "places",
+        "text": "aqu",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0",
+              "places/1",
+              "places/2",
+              "places/3",
+              "places/4",
+              "places/5"
+            ],
+            "total": 6
+          }
+        ],
+        "current": "places/0"
+      }
+    },
+    {
+      "name": "a sign narrows alone",
+      "typed": [
+        "@l"
+      ],
+      "expect": {
+        "narrow": "people",
+        "text": "l",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "people",
+            "items": [
+              "people/Léa",
+              "people/Paul"
+            ],
+            "total": 2
+          }
+        ],
+        "current": "people/Léa"
+      }
+    },
+    {
+      "name": "the keys bound now are sections, the search's own and a row's binding left out",
+      "bound": [
+        {
+          "id": "find",
+          "label": "Search",
+          "sequence": "Alt+s /",
+          "labels": [],
+          "keys": []
+        },
+        {
+          "id": "next-lead",
+          "label": "Next lead",
+          "sequence": "Alt+s n",
+          "labels": [],
+          "keys": []
+        },
+        {
+          "id": "go-leads",
+          "label": "Leads",
+          "sequence": "Alt+s g l",
+          "labels": [
+            "Go to"
+          ],
+          "keys": [
+            "g"
+          ]
+        },
+        {
+          "id": "go-places",
+          "label": "Places",
+          "sequence": "Alt+s g p",
+          "labels": [
+            "Go to"
+          ],
+          "keys": [
+            "g"
+          ]
+        }
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0",
+              "places/1",
+              "places/2"
+            ],
+            "total": 7
+          },
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/0",
+              "gmails/1",
+              "gmails/2"
+            ],
+            "total": 9
+          },
+          {
+            "section": "people",
+            "items": [
+              "people/Ana",
+              "people/Paul",
+              "people/Léa"
+            ],
+            "total": 3
+          },
+          {
+            "section": "keys",
+            "items": [
+              "keys/next-lead"
+            ],
+            "total": 1
+          },
+          {
+            "section": "keys:g",
+            "items": [
+              "keys:g/go-leads"
+            ],
+            "total": 1
+          }
+        ],
+        "current": null
+      }
+    },
+    {
+      "name": "a scope's keys narrow to it",
+      "bound": [
+        {
+          "id": "find",
+          "label": "Search",
+          "sequence": "Alt+s /",
+          "labels": [],
+          "keys": []
+        },
+        {
+          "id": "next-lead",
+          "label": "Next lead",
+          "sequence": "Alt+s n",
+          "labels": [],
+          "keys": []
+        },
+        {
+          "id": "go-leads",
+          "label": "Leads",
+          "sequence": "Alt+s g l",
+          "labels": [
+            "Go to"
+          ],
+          "keys": [
+            "g"
+          ]
+        },
+        {
+          "id": "go-places",
+          "label": "Places",
+          "sequence": "Alt+s g p",
+          "labels": [
+            "Go to"
+          ],
+          "keys": [
+            "g"
+          ]
+        }
+      ],
+      "typed": [
+        "g lea"
+      ],
+      "expect": {
+        "narrow": "keys:g",
+        "text": "lea",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "keys:g",
+            "items": [
+              "keys:g/go-leads"
+            ],
+            "total": 1
+          }
+        ],
+        "current": "keys:g/go-leads"
+      }
+    },
+    {
+      "name": "the current row is the first that can run",
+      "typed": [
+        "chauffage"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "chauffage",
+        "recent": [],
+        "band": [
+          "places/4",
+          "places/5"
+        ],
+        "groups": [],
+        "current": "places/5"
+      }
+    },
+    {
+      "name": "use counts lift a row",
+      "typed": [
+        "ops"
+      ],
+      "kept": {
+        "uses": {
+          "gmails/3": [
+            5,
+            1699913600000
+          ]
+        },
+        "recent": [],
+        "folded": []
+      },
+      "expect": {
+        "narrow": null,
+        "text": "ops",
+        "recent": [],
+        "band": [
+          "gmails/3",
+          "gmails/0",
+          "gmails/1",
+          "gmails/2"
+        ],
+        "groups": [
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/4",
+              "gmails/5",
+              "gmails/6",
+              "gmails/7",
+              "gmails/8"
+            ],
+            "total": 5
+          },
+          {
+            "section": "places",
+            "items": [
+              "places/open"
+            ],
+            "total": 1
+          }
+        ],
+        "current": "gmails/3"
+      }
+    },
+    {
+      "name": "a folded section is out of the walk: up from the first wraps to the band's last",
+      "typed": [
+        "gmail"
+      ],
+      "kept": {
+        "uses": {},
+        "recent": [],
+        "folded": [
+          "gmails"
+        ]
+      },
+      "keys": [
+        "ArrowUp"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "gmail",
+        "recent": [],
+        "band": [
+          "gmails/0",
+          "gmails/1",
+          "gmails/2",
+          "gmails/3"
+        ],
+        "groups": [
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/4",
+              "gmails/5",
+              "gmails/6",
+              "gmails/7",
+              "gmails/8"
+            ],
+            "total": 5
+          }
+        ],
+        "current": "gmails/3"
+      }
+    },
+    {
+      "name": "down moves, Tab jumps from the band to the sections",
+      "typed": [
+        "aqua"
+      ],
+      "keys": [
+        "ArrowDown",
+        "Tab"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "aqua",
+        "recent": [],
+        "band": [
+          "places/0",
+          "places/1",
+          "gmails/0",
+          "gmails/1"
+        ],
+        "groups": [
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/2",
+              "gmails/3",
+              "gmails/4",
+              "gmails/5",
+              "gmails/6",
+              "gmails/7",
+              "gmails/8"
+            ],
+            "total": 7
+          },
+          {
+            "section": "places",
+            "items": [
+              "places/2",
+              "places/3",
+              "places/4",
+              "places/5"
+            ],
+            "total": 4
+          }
+        ],
+        "current": "gmails/2"
+      }
+    },
+    {
+      "name": "Tab from the sections jumps back to the band",
+      "typed": [
+        "aqua"
+      ],
+      "keys": [
+        "Tab",
+        "Tab"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "aqua",
+        "recent": [],
+        "band": [
+          "places/0",
+          "places/1",
+          "gmails/0",
+          "gmails/1"
+        ],
+        "groups": [
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/2",
+              "gmails/3",
+              "gmails/4",
+              "gmails/5",
+              "gmails/6",
+              "gmails/7",
+              "gmails/8"
+            ],
+            "total": 7
+          },
+          {
+            "section": "places",
+            "items": [
+              "places/2",
+              "places/3",
+              "places/4",
+              "places/5"
+            ],
+            "total": 4
+          }
+        ],
+        "current": "places/0"
+      }
+    },
+    {
+      "name": "Backspace on an empty narrowed search widens it",
+      "typed": [
+        "place "
+      ],
+      "keys": [
+        "Backspace"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "",
+        "recent": [],
+        "band": [],
+        "groups": [
+          {
+            "section": "places",
+            "items": [
+              "places/0",
+              "places/1",
+              "places/2"
+            ],
+            "total": 7
+          },
+          {
+            "section": "gmails",
+            "items": [
+              "gmails/0",
+              "gmails/1",
+              "gmails/2"
+            ],
+            "total": 9
+          },
+          {
+            "section": "people",
+            "items": [
+              "people/Ana",
+              "people/Paul",
+              "people/Léa"
+            ],
+            "total": 3
+          }
+        ],
+        "current": null
+      }
+    },
+    {
+      "name": "nothing matches",
+      "typed": [
+        "zzzz"
+      ],
+      "expect": {
+        "narrow": null,
+        "text": "zzzz",
+        "recent": [],
+        "band": [],
+        "groups": [],
+        "current": null
+      }
+    }
+  ]
+}

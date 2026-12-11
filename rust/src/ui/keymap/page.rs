@@ -164,6 +164,49 @@ pub(crate) fn help() -> Vec<HelpRow> {
 	page(|page| page.trie.help(&page.inside(ancestry.map(Into::into))))
 }
 
+/// Every leaf bound at the root, with the labels and keys of the scopes that hold it: what `Find` lists.
+#[cfg(any(feature = "uikit_dioxus", feature = "uikit_leptos"))]
+pub(crate) fn bound() -> Vec<(HelpRow, Vec<String>, Vec<String>)> {
+	fn walk(bs: &[Binding<Leaf>], labels: &[String], keys: &[String], out: &mut std::collections::HashMap<String, (Vec<String>, Vec<String>)>) {
+		for b in bs {
+			match &b.node {
+				super::Node::Run { id, .. } => {
+					out.insert(id.clone(), (labels.to_vec(), keys.to_vec()));
+				}
+				super::Node::Scope { label, children } => {
+					let labels = [labels, std::slice::from_ref(label)].concat();
+					let keys = [keys, &[b.on.other.key.to_owned()]].concat();
+					walk(children, &labels, &keys, out);
+				}
+			}
+		}
+	}
+	page(|page| {
+		let mut at = std::collections::HashMap::new();
+		for (_, b, w) in &page.bound {
+			if *w == Where::Root {
+				walk(std::slice::from_ref(b), &[], &[], &mut at);
+			}
+		}
+		page.trie
+			.help(&[])
+			.into_iter()
+			.map(|row| {
+				let (labels, keys) = at.remove(&row.id).expect("a root leaf the trie lists is in a root binding");
+				(row, labels, keys)
+			})
+			.collect()
+	})
+}
+
+/// Runs the root leaf `id` as its keys would.
+#[cfg(any(feature = "uikit_dioxus", feature = "uikit_leptos"))]
+pub(crate) fn run(id: &str) {
+	let leaf = page(|page| page.trie.command(id, &[]).cloned()).unwrap_or_else(|| panic!("no key runs \"{id}\" now"));
+	// After the borrow: the leaf may bind or drop a binding.
+	(leaf.run)();
+}
+
 // Attached for the page's lifetime: a leaf whose run drops the last binding must not free the
 // closure it runs inside.
 fn listen() {

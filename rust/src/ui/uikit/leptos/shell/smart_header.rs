@@ -34,8 +34,7 @@ pub fn SmartHeader(
 	/// The slim line on the page fill under the toolbar; shown in `Default` only.
 	#[prop(optional, into)]
 	context: Option<ViewFn>,
-	/// A `CommandPalette` or another panel that drops from the bar; shown in
-	/// `Search` only.
+	/// A panel that drops from the bar; shown in `Search` only.
 	#[prop(optional, into)]
 	palette: Option<ViewFn>,
 	#[prop(optional, into)] class: String,

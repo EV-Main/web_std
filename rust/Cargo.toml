@@ -64,6 +64,8 @@ architecture = ["dep:async-trait", "dep:serde", "dep:uuid", "dep:jiff"]
 uikit_dioxus = [
     "accounts",
     "keymap",
+    "dep:serde_json",
+    "dep:unicode-normalization",
     "dep:dioxus",
     "dep:ev_lib_classes",
     "dep:tailwind_fuse",
@@ -78,6 +80,8 @@ uikit_dioxus = [
 uikit_leptos = [
     "accounts",
     "keymap",
+    "dep:serde_json",
+    "dep:unicode-normalization",
     "dep:web-sys",
     "dep:leptos",
     "dep:leptos_meta",
@@ -270,6 +274,7 @@ strum = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full"], optional = true }
 tailwind_fuse = { workspace = true, optional = true }
 ts-rs = { workspace = true, optional = true }
+unicode-normalization = { workspace = true, optional = true }
 uuid = { workspace = true, features = ["serde", "v4"], optional = true }
 
 # Native (non-wasm) backends for the I/O libraries. Kept out of wasm builds so the

@@ -510,7 +510,8 @@ export function Nav() {
   matches across sections lead (Tab jumps between them and the sections), one
   ↑↓ list runs through all, ↵ runs the row, a `disabled` row's reason takes
   the verb's place in the footer. Folds, use counts and recent searches are kept
-  in `localStorage` (`ev-find`). `on` binds it under the leader.
+  in `localStorage` (`ev-find`). `on` binds it under the leader. `FindField` is
+  the top bar's trigger: a button dressed as the search, its keycaps beside.
 - **`AccountMenu`** `{ account: AccountView, switchHref?, groups?: NavGroup[],
   onSignOut, linkComponent?, profile?, labels }` — `AccountView` is generated from
   `ev_lib::accounts`. Signed in, an initials avatar opening the menu, with a row
@@ -768,7 +769,8 @@ the cell says so.
 | `SystemBanner` glyph | `icon` replaces the tone's glyph; Dioxus drops it with an empty `icon: rsx! {}`, Leptos with `icon=None` | `icon={null}` |
 | `KeyValue` label | Dioxus: an `Element`; Leptos: `KeyValueLabel::{Text, View}` (`.into()` from a string), since only text names the copy button | `label` (`ReactNode`) |
 | time-varying props | Dioxus: plain values; Leptos: signals — `HeaderBalance`, `NotificationBell`, `ModelChip`, `ChatComposer` `streaming` / `disabled`, `ConfirmDialog` `pending` / `error`, `ChatAttachment` `progress`, `AsidePanel` `open` | props |
-| Ctrl+K hook | `use_command_palette_shortcut(on_trigger, enabled)`: `enabled` is a `bool` in Dioxus, a `Signal<bool>` in Leptos | `useCommandPaletteShortcut` |
+| `FindProvider` key | `on` binds at the page's root (a Rust page's keymap has no leader) | `on` binds under the leader |
+| `FindRow` icon / rows | `icon`: an `Element` in Dioxus, a `ViewFn` in Leptos; Leptos `use_section` takes `impl Into<Signal<Vec<FindRow>>>` | `icon` (`ReactNode`); `useSection(section, rows)` |
 
 ### Component inventory (all bricks)
 
@@ -790,9 +792,9 @@ the cell says so.
   declares beside the palette, and the status pages use it for their mark.
 - **App shell — TS-only (10):** app-shell, shell-nav, bottom-tab-bar,
   nav-badge (`NavBadge` / `NavDot`), mobile-app-bar, page-frame
-  (`PageFrame` / `PageHeading`), section-nav, resource-error, settled, find — see
-  [App shell](#app-shell). `TopBar`, `SystemBanner`, `SectionLabel` and
-  `AccountMenu` have Rust twins (next item).
+  (`PageFrame` / `PageHeading`), section-nav, resource-error, settled — see
+  [App shell](#app-shell). `TopBar`, `SystemBanner`, `SectionLabel`,
+  `AccountMenu` and `FindProvider` have Rust twins (next item).
 - **Composed parts — Rust and TS:** the class strings live once in
   `rust/classes/src/<name>.rs`, and `nix run .#gen` writes them to
   `ts/uikit/src/generated/<name>.ts`.
@@ -801,10 +803,10 @@ the cell says so.
     `SystemBanner`, `SectionLabel`;
   - *settings:* `SettingsLayout` / `SettingsSection` / `SettingsRow`,
     `AccountSettingsDialog`, `ConfirmDialog` (async confirm), `AccountList` /
-    `AccountListItem`, `PopoverForm`, `CommandPalette` and
-    `useCommandPaletteShortcut` (Rust: `use_command_palette_shortcut`);
+    `AccountListItem`, `PopoverForm`;
   - *header and asides:* `TopBar`, `AccountMenu` and its profile form, `SmartHeader` (`default`, `collapsed`,
-    `banner`, `search`), `HeaderBalance`, `HeaderSearch`, `NotificationBell`,
+    `banner`, `search`), `HeaderBalance`, `NotificationBell`,
+    `FindProvider` / `use_section` / `FindField` (the ranking is one core, pinned with TS by `tests/fixtures/find/`),
     `AsideHeader`, `AsideRail`, `AsidePanel` (`docked` or `overlay`);
   - *AI chat:* `ChatMessage`, `ChatBubble` (`streaming` shows a caret),
     `ChatMarker`, `ChatAttachment`, `ChatComposer`, `ModelChip` and `ChatTyping`
@@ -1006,16 +1008,16 @@ measuring needs host-only `web-sys`). Known gaps:
   `ConfirmDialog` has `pending` and `error` props in place of a promise, and a
   `pending` dialog ignores Esc, the scrim and the buttons. `KeyValue` takes a
   `copy` callback; with the `wasm` feature and no callback it writes through
-  `web-sys`. `CommandPalette` is controllable (`open`, `default_open`,
-  `on_open_change`), and `use_command_palette_shortcut` listens for Ctrl or Cmd
-  K by key code on the `wasm` feature only, so it does nothing in an SSR build.
+  `web-sys`. `FindProvider` binds its key, reads the page's keymap and keeps
+  `ev-find` on the `wasm` feature only, so an SSR build lists no keys and keeps
+  nothing.
   `AsidePanel` has no `matchMedia`: with `AsideCollapse::Md` it renders the
   docked or sheet form and the drawer form together, and breakpoint classes show
   one, so its children mount twice. Dialogs, popovers and menus do not name
   themselves: pass `aria_labelledby` and the title `id`, or `aria_label`. The
   TS tests that stub `matchMedia`, or that need `SectionNav` or `AppShell`, are
   ported as markup checks or not at all. `dioxus-ssr` runs no effects, so the
-  clipboard write, the Ctrl+K listener and focus moves are checked in the
+  clipboard write, the Find key and focus moves are checked in the
   gallery only.
 - **app shell:** `ShellNav`'s marker is measured (one forced layout read per
   navigation); the tab bar's rule is arithmetic and assumes equal tabs. A

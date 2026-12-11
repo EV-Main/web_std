@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { HeaderBalance, HeaderSearch, NotificationBell } from "../src/components/shell/header-controls";
+import { HeaderBalance, NotificationBell } from "../src/components/shell/header-controls";
 import { toneClasses } from "../src/generated/tone";
 
 describe("HeaderBalance", () => {
@@ -71,29 +71,6 @@ describe("NotificationBell", () => {
     render(<NotificationBell notifications={[]} labels={{ empty: "Nothing new" }} />);
     fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
     expect(screen.getByText("Nothing new")).toBeInTheDocument();
-  });
-});
-
-describe("HeaderSearch", () => {
-  it("is a button with the placeholder and the shortcut", () => {
-    const onClick = vi.fn();
-    render(<HeaderSearch onClick={onClick} />);
-    const btn = screen.getByRole("button", { name: /Search or jump to…/ });
-    expect(btn).toHaveTextContent("Ctrl+k");
-    fireEvent.click(btn);
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the Command key on Apple platforms", () => {
-    vi.stubGlobal("navigator", { platform: "MacIntel" });
-    render(<HeaderSearch />);
-    expect(screen.getByRole("button")).toHaveTextContent("⌘k");
-    vi.unstubAllGlobals();
-  });
-
-  it("lets the caller set the hint", () => {
-    render(<HeaderSearch shortcut="/" />);
-    expect(screen.getByRole("button")).toHaveTextContent("/");
   });
 });
 

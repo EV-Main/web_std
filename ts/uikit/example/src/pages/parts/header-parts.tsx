@@ -185,7 +185,7 @@ const SUGGESTIONS = [
   { label: "Open order book", shortcut: "⌘O" },
 ] as const;
 
-/** The palette as it drops from the bar: an inline panel, since the kit's CommandPalette is a dialog. */
+/** The palette as it drops from the bar: an inline panel, since the kit's Find is a dialog. */
 export function InlinePalette() {
   return (
     <div className="px-2 pb-2 sm:pl-[420px]">

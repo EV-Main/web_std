@@ -19,7 +19,6 @@ import ToastsPage from "../pages/elements/ToastsPage";
 import AccountListPage from "../pages/composed/AccountListPage";
 import AsidesPage from "../pages/composed/AsidesPage";
 import ChatPartsPage from "../pages/composed/ChatPartsPage";
-import CommandPalettePage from "../pages/composed/CommandPalettePage";
 import DialogsPage from "../pages/composed/DialogsPage";
 import MenuRecipesPage from "../pages/composed/MenuRecipesPage";
 import PopoverFormPage from "../pages/composed/PopoverFormPage";
@@ -92,7 +91,6 @@ export const ENTRIES: readonly Entry[] = [
   { tier: "composed", id: "dialogs", title: "Account dialogs", Page: DialogsPage },
   { tier: "composed", id: "accounts", title: "Accounts", Page: AccountListPage },
   { tier: "composed", id: "popover-form", title: "Popover form", Page: PopoverFormPage },
-  { tier: "composed", id: "command-palette", title: "Command palette", Page: CommandPalettePage },
   { tier: "composed", id: "menu-recipes", title: "Menu recipes", Page: MenuRecipesPage },
   { tier: "composed", id: "smart-header", title: "Smart header", Page: SmartHeaderPage },
   { tier: "composed", id: "hotbar", title: "Hotbar", Page: HotbarPage },

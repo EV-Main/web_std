@@ -28,8 +28,7 @@ pub fn SmartHeader(
 	toolbar: Option<Element>,
 	/// The slim line on the page fill under the toolbar; shown in `Default` only.
 	context: Option<Element>,
-	/// A `CommandPalette` or another panel that drops from the bar; shown in
-	/// `Search` only.
+	/// A panel that drops from the bar; shown in `Search` only.
 	palette: Option<Element>,
 	#[props(default)] class: String,
 ) -> Element {

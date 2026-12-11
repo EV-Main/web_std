@@ -43,7 +43,3 @@ export const NOTIFICATION_BELL_ITEM_DESCRIPTION = "text-body-s text-ink-mid";
 export const NOTIFICATION_BELL_ITEM_TIME = "shrink-0 text-caption text-ink-soft";
 
 export const NOTIFICATION_BELL_FOOTER = "border-t border-border-subtle p-1 pt-1.5";
-
-export const HEADER_SEARCH_BASE = "flex h-(--control-h-sm) w-55 items-center gap-2 rounded-control border border-border bg-muted pl-2.5 pr-1.5 text-left text-body text-ink-mid outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring";
-
-export const HEADER_SEARCH_PLACEHOLDER = "min-w-0 flex-1 truncate";

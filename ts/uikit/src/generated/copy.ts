@@ -48,8 +48,6 @@ export const WORKSPACE_TAB_CLOSE = "Close tab";
 
 export const HEADER_BALANCE = "Balance:";
 
-export const HEADER_SEARCH = "Search or jump to…";
-
 export const NOTIFICATION_BELL_TRIGGER = "Notifications";
 
 export const NOTIFICATION_BELL_EMPTY = "No notifications";

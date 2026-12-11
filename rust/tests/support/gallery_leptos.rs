@@ -29,7 +29,7 @@ const GALLERY: &[(&str, fn() -> AnyView)] = &[
 	("PopoverForm", d_popover_form), ("ConfirmDialog", d_confirm_dialog), ("KeyValue", d_key_value),
 	("TopBar", d_top_bar), ("SmartHeader", d_smart_header), ("HeaderControls", d_header_controls),
 	("Aside", d_aside), ("ChatMessage", d_chat_message), ("ChatTyping", d_chat_typing), ("ChatComposer", d_chat_composer),
-	("CommandPalette", d_command_palette),
+	("Find", d_find),
 ];
 
 #[rustfmt::skip]
@@ -757,7 +757,6 @@ fn d_header_controls() -> AnyView {
 	];
 	view! {
 		<div class="flex flex-wrap items-center gap-3">
-			<HeaderSearch />
 			<HeaderBalance value="$12,480.00" />
 			<HeaderBalance value="$0.00" tone=Tone::Warn on_click=Callback::new(|_| {}) />
 			<HeaderBalance value="" loading=true />
@@ -886,29 +885,41 @@ fn d_key_value() -> AnyView {
 	.into_any()
 }
 
-fn d_command_palette() -> AnyView {
-	let item = |id: &str, label: &str, shortcut: Option<&str>| CommandPaletteItem {
-		id: id.into(),
-		label: label.into(),
-		icon: None,
-		shortcut: shortcut.map(Into::into),
-		keywords: Vec::new(),
-		disabled: false,
-		on_select: Callback::new(|_| {}),
-	};
-	let groups = vec![
-		CommandPaletteGroup {
-			id: "suggestions".into(),
-			heading: Some("Suggestions".into()),
-			items: vec![item("new", "New workspace", Some("⌘N")), item("find", "Search symbol", None)],
+fn d_find() -> AnyView {
+	view! {
+		<FindProvider on=ev_lib::keymap::Trigger::from(ev_lib::keymap::Chord {
+			key: "/",
+			ctrl: false,
+			alt: false,
+			meta: false,
+		})>
+			<FindOwner />
+			<FindField />
+		</FindProvider>
+	}
+	.into_any()
+}
+
+#[component]
+fn FindOwner() -> impl IntoView {
+	use_section(
+		FindSection {
+			id: "places".into(),
+			title: "Places".into(),
+			prefix: "place".into(),
+			verb: "Open".into(),
 		},
-		CommandPaletteGroup {
-			id: "settings".into(),
-			heading: Some("Settings".into()),
-			items: vec![item("theme", "Switch theme", Some("⌘T"))],
-		},
-	];
-	view! { <CommandPalette default_open=true groups /> }.into_any()
+		vec![FindRow {
+			id: "1".into(),
+			title: "Aquafix · Guillotière".into(),
+			subtitle: Some("lyon@aquafix.top".into()),
+			keywords: Vec::new(),
+			icon: None,
+			binding: None,
+			disabled: None,
+			run: Callback::new(|_| {}),
+		}],
+	);
 }
 
 // ── Tier B — interactive ───────────────────────────────────────────────────

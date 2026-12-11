@@ -33,7 +33,7 @@ const GALLERY: &[(&str, fn() -> Element)] = &[
 	("Tooltip", d_tooltip), ("Popover", d_popover), ("HoverCard", d_hover_card),
 	("DropdownMenu", d_dropdown_menu), ("ContextMenu", d_context_menu), ("Menubar", d_menubar),
 	("Select", d_select), ("Dialog", d_dialog), ("AlertDialog", d_alert_dialog),
-	("Sheet", d_sheet), ("Drawer", d_drawer), ("Command", d_command), ("CommandPalette", d_command_palette), ("NavigationMenu", d_navigation_menu),
+	("Sheet", d_sheet), ("Drawer", d_drawer), ("Command", d_command), ("Find", d_find), ("NavigationMenu", d_navigation_menu),
 	("Sidebar", d_sidebar), ("ScrollArea", d_scroll_area),
 	("Form", d_form), ("Container", d_container),
 ];
@@ -669,7 +669,6 @@ fn d_header_controls() -> Element {
 	];
 	rsx! {
 		div { class: "flex flex-wrap items-center gap-3",
-			HeaderSearch {}
 			HeaderBalance { value: "$12,480.00" }
 			HeaderBalance { value: "$0.00", tone: Tone::Warn, onclick: |_| {} }
 			HeaderBalance { value: "", loading: true }
@@ -1105,31 +1104,36 @@ fn d_command() -> Element {
 	}
 }
 
-fn d_command_palette() -> Element {
-	let item = |id: &str, label: &str, shortcut: Option<&str>| CommandPaletteItem {
-		id: id.into(),
-		label: label.into(),
-		icon: None,
-		shortcut: shortcut.map(Into::into),
-		keywords: Vec::new(),
-		disabled: false,
-		on_select: EventHandler::new(|_| {}),
-	};
-	let groups = vec![
-		CommandPaletteGroup {
-			id: "suggestions".into(),
-			heading: Some("Suggestions".into()),
-			items: vec![item("new", "New workspace", Some("⌘N")), item("find", "Search symbol", None)],
-		},
-		CommandPaletteGroup {
-			id: "settings".into(),
-			heading: Some("Settings".into()),
-			items: vec![item("theme", "Switch theme", Some("⌘T"))],
-		},
-	];
+fn d_find() -> Element {
 	rsx! {
-		CommandPalette { default_open: true, groups }
+		FindProvider { on: ev_lib::keymap::Trigger::from(ev_lib::keymap::Chord { key: "/", ctrl: false, alt: false, meta: false }),
+			FindOwner {}
+			FindField {}
+		}
 	}
+}
+
+#[component]
+fn FindOwner() -> Element {
+	use_section(
+		FindSection {
+			id: "places".into(),
+			title: "Places".into(),
+			prefix: "place".into(),
+			verb: "Open".into(),
+		},
+		vec![FindRow {
+			id: "1".into(),
+			title: "Aquafix · Guillotière".into(),
+			subtitle: Some("lyon@aquafix.top".into()),
+			keywords: Vec::new(),
+			icon: None,
+			binding: None,
+			disabled: None,
+			run: EventHandler::new(|_| {}),
+		}],
+	);
+	rsx! {}
 }
 
 fn d_navigation_menu() -> Element {

@@ -24,12 +24,15 @@ pub(crate) use carousel::{Carousel, carousel_transform};
 pub use chat::ModelOption;
 pub(crate) use chat::enter_sends;
 pub(crate) use command::{Command, CommandKey, Row};
-pub(crate) use command_palette::COMMAND_PALETTE;
 pub(crate) use confirm_dialog::ConfirmFlow;
 pub use date_time_picker::LocalDateTime;
 pub(crate) use date_time_picker::Picker;
 pub(crate) use drawer::Presence;
 pub use field_context::FormControlContext;
+pub use find::FindSection;
+pub(crate) use find::{Bound, Chosen, Entry, Find, Item, Kept, Origin, Press, RowData, View};
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+pub(crate) use find::{FIND_LEAF, STORE};
 pub(crate) use form::FormItemContext;
 pub use header_controls::HeaderNotification;
 pub(crate) use input_otp::InputOtp;
