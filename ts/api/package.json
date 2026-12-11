@@ -1,6 +1,6 @@
 {
   "name": "@evinvest/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A service's OpenAPI document as its client: answers checked against it, refusals typed by their code, URLs from its paths, and reads that follow the tables they read over the live socket.",
   "license": "BlueOak-1.0.0",
   "publishConfig": {
