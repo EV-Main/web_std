@@ -125,6 +125,7 @@ async fn with_service<F: Future<Output = ()>>(body: impl FnOnce(Arc<Service>) ->
 			},
 			cookies: COOKIES,
 			session_ttl: Duration::from_secs(3600),
+			brand: "Test service",
 		},
 		Dir { custody },
 		store,
@@ -288,6 +289,28 @@ async fn only_loopback_redirects_and_s256_are_taken() {
 				.unwrap();
 			assert_eq!(page.status() == StatusCode::OK, taken, "{redirect} {method}");
 		}
+	})
+	.await;
+}
+
+#[tokio::test]
+async fn the_tool_page_is_signed_by_the_service_and_echoes_nothing_raw() {
+	with_service(async |s| {
+		let session = format!("{COOKIES}_session={}", s.sign_in("/").await);
+		let verifier = acc::Verifier::new();
+		let query = form_urlencoded::Serializer::new(String::new())
+			.append_pair("redirect_uri", "http://127.0.0.1:4000/cb")
+			.append_pair("state", "x\"><i>")
+			.append_pair("code_challenge", &verifier.challenge())
+			.append_pair("code_challenge_method", "S256")
+			.finish();
+		let page = s.http.get(format!("{}/auth/cli?{query}", s.origin)).header(header::COOKIE, &session).send().await.unwrap();
+		assert_eq!(page.status(), StatusCode::OK);
+		let html = page.text().await.unwrap();
+		assert!(html.contains("Test service"), "{html}");
+		assert!(html.contains("<b>@ann</b>"), "{html}");
+		assert!(html.contains(r#"value="x&quot;&gt;&lt;i&gt;""#), "{html}");
+		assert!(!html.contains("<i>"), "{html}");
 	})
 	.await;
 }

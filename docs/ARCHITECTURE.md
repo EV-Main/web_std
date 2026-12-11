@@ -541,7 +541,8 @@ tool ─401 discovery─▶ cli: Ask → Codes (one-time, replay ends what it op
 A standalone service mounts it whole (`Accounts`: routes under `/auth`, `gate` for its own); one with policy of its
 own (concierge) mounts the pieces. Only a provider whose grant is kept implements `Delegates`, so only it has a
 custody. The stores are a port: in-process, SQLite (a file of the service's), Redis; a service brings its own
-`Grants` where its accounts live.
+`Grants` where its accounts live. Every page a person sees of it is one `Page`, which a service with pages of its own
+draws them with too.
 
 ### Invariants
 

@@ -24,6 +24,7 @@ use super::{
 	Error,
 	cli::{self, Ask, Asked, Codes, Opens, Redeemed},
 	flight::Flights,
+	page::{Act, Page, Span, escape},
 	provider::{Proven, Provider, Providers},
 	secret::now,
 	session::{Cookies, Csrf, Sessions},
@@ -54,6 +55,8 @@ pub struct Config {
 	pub cookies: &'static str,
 	/// How long a sign-in lasts.
 	pub session_ttl: Duration,
+	/// The name its pages are signed with.
+	pub brand: &'static str,
 }
 
 /// Why a directory turned a proven identity away, as the landing's `auth_error`.
@@ -69,6 +72,7 @@ pub struct Accounts<D: Directory, S> {
 	codes: Codes<S>,
 	directory: D,
 	session_ttl: Duration,
+	brand: &'static str,
 }
 
 impl<D: Directory, S: Store + Clone> Accounts<D, S> {
@@ -88,6 +92,7 @@ impl<D: Directory, S: Store + Clone> Accounts<D, S> {
 			base,
 			directory,
 			session_ttl: config.session_ttl,
+			brand: config.brand,
 		})
 	}
 
@@ -153,6 +158,20 @@ impl<D: Directory, S: Store + Clone> Accounts<D, S> {
 
 	fn home(&self) -> String {
 		format!("{}/", self.base)
+	}
+
+	fn malformed(&self) -> Response {
+		Page {
+			lang: "en",
+			brand: self.brand,
+			title: "Sign-in could not continue",
+			lead: &[Span::Text("This sign-in link is not valid. Please start again from the command-line tool.")],
+			act: Act::Leave {
+				href: &self.home(),
+				label: &format!("Go to {}", self.brand),
+			},
+		}
+		.render(StatusCode::BAD_REQUEST)
 	}
 }
 
@@ -242,7 +261,7 @@ async fn account<D: Directory, S: Store + Clone>(State(at): State<Arc<Accounts<D
 }
 
 async fn cli_page<D: Directory, S: Store + Clone>(State(at): State<Arc<Accounts<D, S>>>, headers: HeaderMap, Query(asked): Query<Asked>) -> Response {
-	let Some(ask) = asked.valid() else { return malformed() };
+	let Some(ask) = asked.valid() else { return at.malformed() };
 	let payload = match at.signed(&headers).await {
 		Ok(Some(payload)) => payload,
 		Ok(None) => return signed_out(&at, &ask),
@@ -252,24 +271,25 @@ async fn cli_page<D: Directory, S: Store + Clone>(State(at): State<Arc<Accounts<
 		Ok(view) => view.handle,
 		Err(e) => return internal(e),
 	};
-	let body = format!(
-		"<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Sign in a command-line tool</title>\
-		 <h1>Sign in a command-line tool</h1><p>A command-line tool on this computer asks to act as <b>{who}</b>. Continue only if you have just started it yourself.</p>\
-		 <form method=\"post\" action=\"{action}\"><input type=\"hidden\" name=\"redirect_uri\" value=\"{redirect_uri}\"><input type=\"hidden\" name=\"state\" value=\"{state}\">\
-		 <input type=\"hidden\" name=\"code_challenge\" value=\"{challenge}\"><button type=\"submit\">Sign in</button></form><a href=\"{cancel}\">Cancel</a>",
-		who = escape(&who),
-		action = escape(&format!("{}/auth/cli", at.base)),
-		redirect_uri = escape(&ask.redirect_uri),
-		state = escape(&ask.state),
-		challenge = escape(&ask.code_challenge),
-		cancel = escape(&ask.back("error", "access_denied")),
-	);
-	// the form's answer goes to the tool's loopback, which no single origin names: an IPv6 literal has no CSP source
-	(
-		[(header::CONTENT_SECURITY_POLICY, "default-src 'none'; form-action 'self' http:; frame-ancestors 'none'")],
-		Html(body),
-	)
-		.into_response()
+	Page {
+		lang: "en",
+		brand: at.brand,
+		title: "Sign in a command-line tool",
+		lead: &[
+			Span::Text("A command-line tool on this computer asks to act as "),
+			Span::Bold(&who),
+			Span::Text(". Continue only if you have just started it yourself."),
+		],
+		act: Act::Confirm {
+			action: &format!("{}/auth/cli", at.base),
+			fields: &[("redirect_uri", &ask.redirect_uri), ("state", &ask.state), ("code_challenge", &ask.code_challenge)],
+			button: "Sign in",
+			cancel: (&ask.back("error", "access_denied"), "Cancel"),
+			// the tool's loopback, which no single origin names: an IPv6 literal has no CSP source
+			lands: "http:",
+		},
+	}
+	.render(StatusCode::OK)
 }
 
 /// Signed out at the tool's page: through the sign-in and back, straight to the provider when it is the one.
@@ -281,21 +301,25 @@ fn signed_out<D: Directory, S: Store + Clone>(at: &Accounts<D, S>, ask: &Ask) ->
 	match offered.as_slice() {
 		[provider] => Redirect::to(&format!("{}/auth/login/{provider}?{back}", at.base)).into_response(),
 		_ => {
-			let links: String = offered
+			let links: Vec<(String, String)> = offered
 				.iter()
-				.map(|p| format!("<li><a href=\"{}\">Sign in with {}</a>", escape(&format!("{}/auth/login/{p}?{back}", at.base)), p.title()))
+				.map(|p| (format!("{}/auth/login/{p}?{back}", at.base), format!("Sign in with {}", p.title())))
 				.collect();
-			Html(format!(
-				"<!doctype html><meta charset=\"utf-8\"><title>Sign in</title><h1>Sign in to continue</h1><ul>{links}</ul>"
-			))
-			.into_response()
+			Page {
+				lang: "en",
+				brand: at.brand,
+				title: "Sign in to continue",
+				lead: &[Span::Text("A command-line tool on this computer waits for you to sign in.")],
+				act: Act::Choose(&links),
+			}
+			.render(StatusCode::OK)
 		}
 	}
 }
 
 async fn cli_confirm<D: Directory, S: Store + Clone>(State(at): State<Arc<Accounts<D, S>>>, headers: HeaderMap, Form(ask): Form<Ask>) -> Response {
 	if !ask.is_valid() {
-		return malformed();
+		return at.malformed();
 	}
 	let payload = match at.signed(&headers).await {
 		Ok(Some(payload)) => payload,
@@ -347,21 +371,4 @@ impl<D: Directory, S: Store + Clone> Opens for Accounts<D, S> {
 	async fn revoke(&self, session: &str) -> Result<(), Error> {
 		self.sessions.close(session).await.map(drop)
 	}
-}
-
-fn malformed() -> Response {
-	(StatusCode::BAD_REQUEST, Html("This sign-in link is not valid. Please start again from the command-line tool.")).into_response()
-}
-
-fn escape(raw: &str) -> String {
-	raw.chars()
-		.map(|c| match c {
-			'&' => "&amp;".to_owned(),
-			'<' => "&lt;".to_owned(),
-			'>' => "&gt;".to_owned(),
-			'"' => "&quot;".to_owned(),
-			'\'' => "&#39;".to_owned(),
-			c => c.to_string(),
-		})
-		.collect()
 }

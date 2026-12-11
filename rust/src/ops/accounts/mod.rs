@@ -8,6 +8,7 @@
 pub mod cli;
 mod custody;
 mod flight;
+mod page;
 mod provider;
 mod router;
 mod seal;
@@ -20,6 +21,7 @@ pub mod store;
 
 pub use custody::{Access, Brokered, Custody, Grants, Held, Holding, Kept, Refresh, SealedGrant};
 pub use flight::{FlightError, Flights};
+pub use page::{Act, Page, Span};
 pub use provider::{Client, Delegates, GitHub, Google, Grant, Profile, Proven, ProviderError, Providers, RefreshError, Refreshed};
 pub use router::{Accounts, Config, Directory, Refusal};
 pub use seal::{Binding, Seal, SealError, Sealed};

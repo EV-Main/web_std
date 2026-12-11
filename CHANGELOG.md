@@ -23,6 +23,11 @@ Rust crate and its TypeScript mirror at once.
 
 ### Added
 
+- **`accounts_server::Page`** (`ev_lib` 0.37.0): the one page every accounts screen is, a card signed with
+  the service's name. A `Span` lead (escaped inside) and an `Act` (`Confirm` a form, `Choose` links as
+  buttons, `Leave` one link) whose headers it derives: CSP with `form-action` from the act, no framing,
+  no store, no referrer. `Accounts`' tool sign-in, its provider chooser and its refusal are drawn by it.
+
 - **`accounts` and `accounts_server`** (`ev_lib` 0.36.1): the protocol of accounts every service
   repeated, moved out of concierge (docs/ARCHITECTURE.md, "The `accounts` library"). `accounts`:
   `Provider`, `Identity`, `ConnectionState`, `AccountView`. `accounts_server`: `GitHub` and `Google`
@@ -35,6 +40,9 @@ Rust crate and its TypeScript mirror at once.
   `StandIn`, a GitHub for a service's suites.
 
 ### Breaking
+
+- **`accounts_server::Config` takes `brand`** (`ev_lib` 0.37.0): the name the pages of `Accounts` are
+  signed with.
 
 - **One palette: `CommandPalette` is gone, `FindProvider` is the kit's search in TS and Rust** (#304).
   Removed: `CommandPalette`, `COMMAND_PALETTE`, `useCommandPaletteShortcut` and their types (Rust:
