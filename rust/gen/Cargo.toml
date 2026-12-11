@@ -5,6 +5,7 @@ edition = "2024"
 description = "Generates the lib's TS (uikit class tables, shared registries) through ev_lib::ts_gen (Rust is the source of truth)."
 license = "BlueOak-1.0.0"
 repository = "https://github.com/EV-Main/web_std"
+publish = false # writes this repo's TS; its build.rs reads ../classes/src, which no tarball carries
 
 [dependencies]
 ev_lib = { workspace = true, features = ["accounts", "analytics", "experiments", "i18n", "keymap", "settings", "ts_gen"] }
