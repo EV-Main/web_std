@@ -23,6 +23,10 @@ function Owners({ said }: { said: (what: string) => void }) {
     })),
   );
   useSection(
+    { id: "gmails", title: "Gmails", prefix: "gmail", verb: "Open" },
+    Array.from({ length: 9 }, (_, i) => ({ id: String(i), title: `ops${i + 1}.aquafix@gmail.com`, subtitle: `${i % 3} GBPs`, run: () => said(`Open gmail ${i + 1}`) })),
+  );
+  useSection(
     { id: "people", title: "People", prefix: "@", verb: "Message" },
     ["Ana", "Paul", "Léa"].map((name) => ({ id: name, title: name, subtitle: "Operator", icon: <UserIcon />, run: () => said(`Message ${name}`) })),
   );

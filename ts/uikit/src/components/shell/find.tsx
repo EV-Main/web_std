@@ -49,6 +49,8 @@ export interface FindLabels {
   again?: string;
   /** Default `"Nothing matches"`. */
   empty?: string;
+  /** A section's foot when it shows only some of its rows, before their count. Default `"All"`. */
+  all?: string;
   /** Default `"Move"`. */
   move?: string;
   /** Tab, between the best matches and the sections. Default `"Jump"`. */
@@ -65,6 +67,7 @@ const LABELS: Required<FindLabels> = {
   recent: "Recent",
   again: "Search again",
   empty: "Nothing matches",
+  all: "All",
   move: "Move",
   jump: "Jump",
   close: "Close",
@@ -145,7 +148,7 @@ export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
     <FindContext.Provider value={context}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-160">
+        <DialogContent showCloseButton={false} className="top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-180">
           <DialogTitle className="sr-only">{all.title}</DialogTitle>
           {open && <Find />}
         </DialogContent>
@@ -165,7 +168,7 @@ export function FindField({ className }: { className?: string }) {
       type="button"
       data-slot="find-field"
       onClick={() => setOpen(true)}
-      className={cn("flex h-(--control-h-sm) min-w-0 items-center gap-2 rounded-control border border-border bg-input px-2 text-body-s text-ink-soft hover:border-border-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", className)}
+      className={cn("flex h-(--control-h-sm) min-w-0 items-center gap-2 rounded-control border border-border bg-transparent px-2 text-body-s text-ink-soft hover:border-border-strong hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", className)}
     >
       <UiIcon name="search" className="size-4 shrink-0" />
       <span className="flex-1 truncate text-left">{labels.placeholder}</span>
@@ -296,6 +299,7 @@ function Find() {
 
   const narrowed = narrow === null ? null : (sections.get(narrow) ?? null);
   const query = fold(text.trim());
+  const directory = query === "" && narrowed === null;
   const now = Date.now();
   const boost = (key: string) => {
     const use = kept.uses[key];
@@ -317,7 +321,7 @@ function Find() {
   const groups: Group[] = [...sections.values()]
     .map(section => {
       const all = scored.filter(r => r.section === section && !inBand.has(r.key));
-      const limit = narrowed !== null || titled(section) >= 0.5 ? all.length : query === "" ? DIRECTORY : SHOWN;
+      const limit = narrowed !== null || titled(section) >= 0.5 ? all.length : directory ? DIRECTORY : SHOWN;
       return { section, items: all.slice(0, limit), total: all.length };
     })
     .filter(g => g.total > 0)
@@ -325,7 +329,7 @@ function Find() {
 
   const recentSection: Section = { id: "recent", title: labels.recent, prefix: "", verb: labels.again, order: -1 };
   const recent: Item[] =
-    query === "" && narrowed === null
+    directory
       ? kept.recent.map(r => ({ key: `recent/${r}`, section: recentSection, row: { id: r, title: r, icon: <UiIcon name="search" className="size-4" />, run: () => setText(r) }, keys: undefined, q: 1 }))
       : [];
   const folded = new Set(kept.folded);
@@ -437,7 +441,7 @@ function Find() {
       type="button"
       tabIndex={-1}
       onClick={section === undefined ? undefined : () => toggle(section)}
-      className="flex w-full items-center gap-1.5 px-2 pt-2.5 pb-1 text-left text-caption font-medium tracking-wide text-ink-soft uppercase"
+      className="flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left text-caption font-medium tracking-wide text-ink-soft uppercase"
     >
       <span>{title}</span>
       {count !== undefined && <span className="text-ink-faint tabular-nums">{count}</span>}
@@ -477,12 +481,28 @@ function Find() {
             {banded.map(r => row(r, true))}
           </div>
         )}
-        {groups.map(g => (
-          <div key={g.section.id} data-slot="find-section">
-            {heading(g.section.title, g.total, g.section.id)}
-            {!folded.has(g.section.id) && g.items.map(r => row(r, false))}
-          </div>
-        ))}
+        <div className={cn("pt-1.5", directory && "gap-1.5 sm:columns-2")}>
+          {groups.map(g => (
+            <div key={g.section.id} data-slot="find-section" className="mb-1.5 break-inside-avoid rounded-panel border border-border-subtle p-1">
+              {heading(g.section.title, g.total, g.section.id)}
+              {!folded.has(g.section.id) && g.items.map(r => row(r, false))}
+              {!folded.has(g.section.id) && g.items.length < g.total && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => {
+                    setNarrow(g.section.id);
+                    setActive(null);
+                  }}
+                  className="flex w-full items-center gap-1 rounded-row px-2 py-1 text-left text-caption text-ink-soft hover:bg-hover hover:text-ink"
+                >
+                  {labels.all} <span className="tabular-nums">{g.total}</span>
+                  <UiIcon name="chevron-right" className="size-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
         {flat.length === 0 && groups.length === 0 && <p className="px-2 py-6 text-center text-body-s text-ink-soft">{labels.empty}</p>}
       </div>
       <div data-slot="find-footer" className="flex shrink-0 items-center gap-4 border-t border-border-subtle px-3 py-1.5 text-caption text-ink-soft">
