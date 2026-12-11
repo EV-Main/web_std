@@ -36,6 +36,8 @@ export { Avatar, AvatarImage, AvatarFallback } from "./components/atomic/avatar"
 
 export { Badge } from "./components/atomic/badge";
 export type { BadgeProps } from "./components/atomic/badge";
+export { Count } from "./components/atomic/count";
+export type { CountProps } from "./components/atomic/count";
 
 export {
   Breadcrumb,
@@ -697,8 +699,8 @@ export type { NavMenuListProps, NavMenuProps } from "./components/shell/nav-menu
 export { ShellNav } from "./components/shell/shell-nav";
 export type { ShellNavLabels, ShellNavProps } from "./components/shell/shell-nav";
 
-export { NavBadge, NavDot } from "./components/shell/nav-badge";
-export type { NavBadgeProps, NavBadgeVariant, NavDotProps, NavDotTone } from "./components/shell/nav-badge";
+export { NavDot } from "./components/shell/nav-dot";
+export type { NavDotProps, NavDotTone } from "./components/shell/nav-dot";
 
 export { BottomTabBar } from "./components/shell/bottom-tab-bar";
 export type { BottomTabBarLabels, BottomTabBarProps } from "./components/shell/bottom-tab-bar";

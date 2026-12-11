@@ -26,8 +26,6 @@ export const FIND_ROW_SUBTITLE = "truncate text-caption text-ink-soft";
 
 export const FIND_HEADING = "flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left";
 
-export const FIND_COUNT = "text-ink-faint tabular-nums";
-
 export const FIND_FOLD = "ml-auto size-3.5";
 
 export const FIND_BAND = "border-b border-border-subtle pt-1.5 pb-1.5";

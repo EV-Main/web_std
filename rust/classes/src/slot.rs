@@ -114,6 +114,7 @@ pub enum Slot {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
+	Count,
 	DateTimePicker,
 	DateTimePickerClear,
 	DateTimePickerClose,

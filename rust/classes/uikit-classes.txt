@@ -62,6 +62,7 @@ PlayfairDisplay-Italic.ttf
 [.border-t]:pt-4
 [autofocus]
 [overflow-wrap:anywhere]
+absolute -right-2.5 -top-1.5 h-4 min-w-4 px-1 leading-none bg-(color:--tone-ink) text-background
 absolute inset-0 h-full w-full opacity-0 disabled:cursor-not-allowed
 absolute inset-0 top-1/2 shrink-0 bg-border h-px w-full
 absolute right-1 top-1 size-1.5 rounded-full bg-accent-error
@@ -646,6 +647,7 @@ inline-flex h-full min-w-0 items-center gap-2 rounded-[inherit] pl-2 outline-non
 inline-flex items-center gap-1
 inline-flex items-center gap-1.5
 inline-flex items-center justify-center bg-brand
+inline-flex shrink-0 items-center justify-center rounded-full text-caption font-semibold whitespace-nowrap tabular-nums
 inline-flex size-(--control-h-2xs) items-center justify-center rounded-control text-ink-soft outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring
 inline-flex size-(--control-h-2xs) shrink-0 items-center justify-center rounded-control text-ink-soft outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-ring
 inline-flex size-(--control-h-xs) items-center justify-center rounded-control hover:bg-hover hover:text-ink
@@ -787,6 +789,7 @@ pt-4
 px-0 text-h3 font-medium text-ink
 px-1.5
 px-2 min-h-(--control-h-sm)
+px-2 py-0.5 bg-(color:--tone-ink)/15 text-(color:--tone-ink)
 px-2 py-1.5 text-sm font-medium data-[inset]:pl-8
 px-2 py-3 text-center text-body text-ink-soft
 px-2 py-6 text-center text-body-s text-ink-soft
@@ -909,7 +912,6 @@ text-ink block font-mono text-[10px] uppercase tracking-wider mb-1
 text-ink font-normal
 text-ink font-semibold
 text-ink px-2 py-1.5 text-sm font-medium data-[inset]:pl-8
-text-ink-faint tabular-nums
 text-ink-mid
 text-ink-mid col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed
 text-ink-mid hover:text-ink

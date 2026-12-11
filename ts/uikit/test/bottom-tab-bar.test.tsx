@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { BottomTabBar } from "../src/components/shell/bottom-tab-bar";
 import type { NavItem } from "../src/components/shell/nav-model";
+import { COUNT_CORNER } from "../src/generated/count";
 
 const Glyph = () => null;
 
@@ -62,7 +63,7 @@ describe("BottomTabBar", () => {
     );
     expect(getByRole("navigation", { name: "Tabs" })).toBeInTheDocument();
     const account = getByRole("link", { name: /Account/ });
-    expect(account.querySelector('[data-slot="nav-badge"]')).toHaveAttribute("data-variant", "corner");
+    expect(account.querySelector('[data-slot="count"]')).toHaveClass(...COUNT_CORNER.split(" "));
     expect(account).toHaveTextContent("7 unread");
   });
 

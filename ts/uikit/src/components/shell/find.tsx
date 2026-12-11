@@ -6,6 +6,7 @@ import { UiIcon } from "../../icons/ui-icons";
 import { cn } from "../../lib/cn";
 import { Dialog, DialogContent, DialogTitle } from "../atomic/dialog";
 import { Badge } from "../atomic/badge";
+import { Count } from "../atomic/count";
 import { Kbd } from "../atomic/kbd";
 import { COMMAND_ITEM } from "../../generated/command";
 import {
@@ -14,7 +15,6 @@ import {
   FIND_BAR,
   FIND_BAR_GLYPH,
   FIND_CONTENT,
-  FIND_COUNT,
   FIND_DIRECTORY,
   FIND_EMPTY,
   FIND_FIELD,
@@ -468,7 +468,7 @@ function Find() {
       className={cn(SECTION_LABEL_BASE, sectionLabelToneClasses.muted, FIND_HEADING)}
     >
       <span>{title}</span>
-      {count !== undefined && <span className={FIND_COUNT}>{count}</span>}
+      {count !== undefined && <Count count={count} />}
       {section !== undefined && <UiIcon name={folded.has(section) ? "chevron-right" : "chevron-down"} className={FIND_FOLD} />}
     </button>
   );

@@ -14,6 +14,7 @@ pub(super) mod collapsible;
 pub(super) mod command;
 pub(super) mod container;
 pub(super) mod context_menu;
+pub(super) mod count;
 pub(super) mod dialog;
 pub(super) mod drawer;
 pub(super) mod dropdown_menu;
