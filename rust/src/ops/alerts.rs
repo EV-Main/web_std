@@ -119,7 +119,11 @@ pub fn alerts(config: Config) -> (AlertLayer, Deliverer) {
 		last_sent: Mutex::default(),
 		dropped: AtomicUsize::new(0),
 	};
-	let _ = rustls::crypto::aws_lc_rs::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
+	#[expect(
+		deprecated,
+		reason = "ring, not aws-lc (a bundled C build, banned fleet-wide): it lacks post-quantum key exchange, which no client here needs"
+	)]
+	let _ = rustls::crypto::ring::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
 	let deliverer = Deliverer {
 		rx,
 		webhooks: config.webhooks,

@@ -26,7 +26,11 @@ impl GitHub {
 
 	/// At a stand-in's `web` and `api` (`super::super::StandIn`).
 	pub fn at(client: Client, web: &str, api: &str) -> Self {
-		let _ = rustls::crypto::aws_lc_rs::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
+		#[expect(
+			deprecated,
+			reason = "ring, not aws-lc (a bundled C build, banned fleet-wide): it lacks post-quantum key exchange, which no client here needs"
+		)]
+		let _ = rustls::crypto::ring::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
 		Self {
 			client,
 			// GitHub refuses API calls without a User-Agent.

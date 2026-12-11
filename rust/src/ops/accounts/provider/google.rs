@@ -38,7 +38,11 @@ impl Google {
 	}
 
 	fn at(client: Client, token_endpoint: String, certs_endpoint: String) -> Self {
-		let _ = rustls::crypto::aws_lc_rs::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
+		#[expect(
+			deprecated,
+			reason = "ring, not aws-lc (a bundled C build, banned fleet-wide): it lacks post-quantum key exchange, which no client here needs"
+		)]
+		let _ = rustls::crypto::ring::default_provider().install_default(); //IGNORED_ERROR: Err is "a provider is already installed", which is all reqwest needs
 		Self {
 			client_id: client.id,
 			client_secret: client.secret,
