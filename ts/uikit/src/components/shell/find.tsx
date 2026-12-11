@@ -122,8 +122,10 @@ export function useSection(section: FindSection, rows: readonly FindRow[]): void
 }
 
 export interface FindProviderProps {
-  /** Opens and closes it, bound at the page's root. */
+  /** Opens and closes it, bound at the page's root: the chord its field shows. */
   on: Chord | Trigger;
+  /** More chords to the same, each at the root or under the leader. */
+  also?: readonly { on: Chord | Trigger; where: "root" | "leader" }[];
   labels?: FindLabels;
   children: React.ReactNode;
 }
@@ -132,7 +134,7 @@ export interface FindProviderProps {
  * The page's search: every `useSection`'s rows and every key bound now, each scope of the keymap a section.
  * Sits under the `KeymapProvider`.
  */
-export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
+export function FindProvider({ on, also = [], labels = {}, children }: FindProviderProps) {
   const registry = React.useRef(new Registry()).current;
   const [open, setOpen] = React.useState(false);
   const all = { ...FIND_LABELS, ...labels };
@@ -141,6 +143,9 @@ export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
   const context = React.useMemo(() => ({ registry, setOpen, labels: JSON.parse(shape) as Required<FindLabels> }), [registry, shape]);
   return (
     <FindContext.Provider value={context}>
+      {also.map(a => (
+        <Also key={`${a.where} ${JSON.stringify(a.on)}`} on={a.on} where={a.where} />
+      ))}
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className={FIND_CONTENT}>
@@ -153,6 +158,11 @@ export function FindProvider({ on, labels = {}, children }: FindProviderProps) {
 }
 
 const FIND_LEAF = "find";
+
+function Also({ on, where }: { on: Chord | Trigger; where: "root" | "leader" }) {
+  useBinding({ on, also: FIND_LEAF }, where);
+  return null;
+}
 
 /** The top bar's field: a button dressed as the search, opening it, its keys beside. */
 export function FindField({ className }: { className?: string }) {

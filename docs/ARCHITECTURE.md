@@ -281,7 +281,7 @@ the apps behind a leader, and a component's own commands (an editor's Ctrl+B) in
 
 ```
 Keymap<C> { root: [Binding], within: [[Binding]] }   Binding { on: Trigger{other, mac}, node }
-                │                                    node: Run { id, command: C } | Scope { label, children }
+                │                                    node: Run { id, command: C } | Scope { label, children } | Also { id }
                 │                                    within[i]: the layer of one element
                 │ Trie::new(keymap, platform, available)    a leader is a root Scope;
                 ▼                                           unavailable leaves and emptied scopes drop out
@@ -349,8 +349,12 @@ behaviour both suites run.
   drops the whole history, which no longer describes the page. Only a reversible change pushes one.
 - **A keymap resolves or panics.** A chord bound twice in one scope (a leader colliding with a root
   chord among them), a chord naming no key a keydown normalizes to, one id on two leaves of the root
-  or of one layer (bound or not), or a layer's id naming a root leaf fails resolution. An id may
+  or of one layer (bound or not), a layer's id naming a root leaf, or an `Also` naming no leaf of its
+  own layer fails resolution. An id may
   repeat across layers: they are instances of one component (two composers on a page).
+- **A leaf has one primary chord: its own.** An `Also` is one more chord to a leaf of its layer (a
+  search on Ctrl+K and under the leader): it runs and hints as the leaf, and drops out with it. Help,
+  what is bound by id, and a control's keycaps show the primary.
 - **A key is what the layout sends.** Nothing reads `KeyboardEvent.code` but `KeyInput::normalized`
   and the two conversions into a `KeyInput`; v_flakes' clippy config denies it everywhere else.
 - **Anything a key runs is reachable by id.** Every leaf declares one, stable across releases and

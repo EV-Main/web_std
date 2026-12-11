@@ -49,19 +49,22 @@ describe("FindField", () => {
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() }); // jsdom has none
     render(
       <KeymapProvider leader={{ key: "s", alt: true }}>
-        <FindProvider on={{ key: "/" }}>
+        <FindProvider on={{ other: { key: "k", ctrl: true }, mac: { key: "k", meta: true } }} also={[{ on: { key: "/" }, where: "leader" }]}>
           <Owner run={run} />
           <FindField />
         </FindProvider>
       </KeymapProvider>,
     );
     const field = screen.getByRole("button", { name: /Search everything/ });
-    expect(field).toHaveTextContent("/");
+    expect(field).toHaveTextContent("Ctrl+k");
     fireEvent.click(field);
     const box = screen.getByRole("combobox");
     fireEvent.change(box, { target: { value: "aqua" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(run).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.keyDown(window, { key: "s", code: "KeyS", altKey: true });
+    fireEvent.keyDown(window, { key: "/", code: "Slash" });
+    expect(screen.getByRole("combobox")).toBeTruthy();
   });
 });

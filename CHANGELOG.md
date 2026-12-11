@@ -28,6 +28,11 @@ Rust crate and its TypeScript mirror at once.
   buttons, `Leave` one link) whose headers it derives: CSP with `form-action` from the act, no framing,
   no store, no referrer. `Accounts`' tool sign-in, its provider chooser and its refusal are drawn by it.
 
+- **A leaf reached by more than one chord** (`keymap`, `@evinvest/keymap`, `@evinvest/mfe`, uikit): a binding
+  `{ on, also: id }` (Rust `Node::Also { id }`) is one more chord to the leaf `id` of its layer. It runs and
+  hints as the leaf and drops out with it; the leaf's own chord stays primary, the one help, `bound` and a
+  control's keycaps show. An `also` naming no leaf of its layer fails resolution. `FindProvider` takes
+  `also: { on, where: "root" | "leader" }[]`.
 - **`accounts` and `accounts_server`** (`ev_lib` 0.36.1): the protocol of accounts every service
   repeated, moved out of concierge (docs/ARCHITECTURE.md, "The `accounts` library"). `accounts`:
   `Provider`, `Identity`, `ConnectionState`, `AccountView`. `accounts_server`: `GitHub` and `Google`

@@ -69,7 +69,7 @@ describe('keymap fixtures', () => {
       const inside = h.inside ?? [];
       const t = trie(F.keymap, F.within, h.platform, h.unavailable);
       expect(t.help(inside)).toEqual(rows);
-      const ids = (bs: readonly Binding<string>[]): string[] => bs.flatMap(b => ('run' in b ? [b.id] : ids(b.children)));
+      const ids = (bs: readonly Binding<string>[]): string[] => bs.flatMap(b => ('run' in b ? [b.id] : 'children' in b ? ids(b.children) : []));
       for (const id of [F.keymap, ...F.within].flatMap(ids)) expect(t.command(id, inside), id).toBe(rows.find(r => r.id === id)?.label);
     });
   }

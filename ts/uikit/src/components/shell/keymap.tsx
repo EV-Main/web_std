@@ -104,6 +104,7 @@ function live(b: KeyBinding, latest: () => KeyBinding, path: readonly number[]):
     };
     return { on: b.on, id: b.id, run: { ...b.run, run: b.run.run && run } };
   }
+  if ("also" in b) return b;
   return { on: b.on, label: b.label, children: b.children.map((c, i) => live(c, latest, [...path, i])) };
 }
 
@@ -163,7 +164,9 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
     const fromElement = (b: ElementBinding, element: Element): Binding<Bound> =>
       "run" in b
         ? { on: b.on, id: `${element.localName}/${b.id}`, run: { ...b.run, from: element } }
-        : { on: b.on, label: b.label, children: b.children.map(c => fromElement(c, element)) };
+        : "also" in b
+          ? { on: b.on, also: `${element.localName}/${b.also}` }
+          : { on: b.on, label: b.label, children: b.children.map(c => fromElement(c, element)) };
     const byElement = new Map<Element, Binding<Bound>[]>();
     const withinElement = new Map<Element, Binding<Bound>[]>();
     for (const c of contributions) {
@@ -271,11 +274,11 @@ export function KeymapProvider({ leader, elements = {}, labels = {}, children }:
     const walk = (bs: readonly Binding<Bound>[], at: Scoped) => {
       for (const b of bs) {
         if ("run" in b) out.set(b.id, at);
-        else walk(b.children, { labels: [...at.labels, b.label], keys: [...at.keys, "key" in b.on ? b.on.key : b.on.other.key] });
+        else if ("children" in b) walk(b.children, { labels: [...at.labels, b.label], keys: [...at.keys, "key" in b.on ? b.on.key : b.on.other.key] });
       }
     };
     const [leader, ...root] = keymap.root;
-    if (leader === undefined || "run" in leader) throw new Error("the leader is the keymap's first root binding");
+    if (leader === undefined || !("children" in leader)) throw new Error("the leader is the keymap's first root binding");
     walk(leader.children, { labels: [], keys: [] });
     walk(root, { labels: [], keys: [] });
     return out;

@@ -1,7 +1,7 @@
 //! Scoped keybinds: a root the page claims globally, layers held by elements, scopes a chord opens, a
 //! which-key hint for the open one and every leaf for a help. See docs/ARCHITECTURE.md, "The `keymap` library".
 
-use std::{collections::HashSet, fmt::Display};
+use std::{collections::HashMap, fmt::Display};
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub mod page;
@@ -52,8 +52,18 @@ pub struct Binding<C> {
 /// across languages and to whatever runs it without its keys (an agent), unique within one keymap.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node<C> {
-	Run { id: String, command: C },
-	Scope { label: String, children: Vec<Binding<C>> },
+	Run {
+		id: String,
+		command: C,
+	},
+	Scope {
+		label: String,
+		children: Vec<Binding<C>>,
+	},
+	/// One more chord to the leaf `id` of its layer, whose own chord stays the primary one (help's, a keycap's).
+	Also {
+		id: String,
+	},
 }
 
 /// Every chord the page claims without a scope open: the root, and a layer per element (`within`),
@@ -232,27 +242,39 @@ pub struct Trie<C> {
 type Level<C> = Vec<(Chord, Item<C>)>;
 
 enum Item<C> {
-	Run { label: String, id: String, command: C },
+	/// `primary`: reached by the leaf's own chord, not a [`Node::Also`].
+	Run {
+		label: String,
+		id: String,
+		command: C,
+		primary: bool,
+	},
 	Scope(String, Level<C>),
 }
 
 impl<C: Clone + Display> Trie<C> {
 	/// A command `available` rejects is unbound; a scope left with nothing in it, too.
 	pub fn new(k: &Keymap<C>, platform: Platform, available: impl Fn(&C) -> bool) -> Self {
-		fn ids<'a, C>(bs: &'a [Binding<C>], seen: &mut HashSet<&'a str>) {
+		fn leaves<'a, C>(bs: &'a [Binding<C>], seen: &mut HashMap<&'a str, &'a C>) {
 			for b in bs {
 				match &b.node {
-					Node::Run { id, .. } => assert!(seen.insert(id), "{id:?} names two leaves"),
-					Node::Scope { children, .. } => ids(children, seen),
+					Node::Run { id, command } => assert!(seen.insert(id, command).is_none(), "{id:?} names two leaves"),
+					Node::Scope { children, .. } => leaves(children, seen),
+					Node::Also { .. } => {}
 				}
 			}
 		}
-		let mut root = HashSet::new();
-		ids(&k.root, &mut root);
-		for w in &k.within {
-			let mut local = HashSet::new();
-			ids(w, &mut local);
-			if let Some(id) = local.intersection(&root).next() {
+		let layers: Vec<&Vec<Binding<C>>> = std::iter::once(&k.root).chain(&k.within).collect();
+		let own: Vec<HashMap<&str, &C>> = layers
+			.iter()
+			.map(|bs| {
+				let mut seen = HashMap::new();
+				leaves(bs, &mut seen);
+				seen
+			})
+			.collect();
+		for w in &own[1..] {
+			if let Some(id) = w.keys().find(|id| own[0].contains_key(*id)) {
 				panic!("{id:?} names a root leaf and one within an element");
 			}
 		}
@@ -260,7 +282,7 @@ impl<C: Clone + Display> Trie<C> {
 			Platform::Mac => t.mac,
 			Platform::Other => t.other,
 		};
-		fn level<C: Clone + Display>(bs: &[Binding<C>], pick: &dyn Fn(&Trigger) -> Chord, available: &dyn Fn(&C) -> bool) -> Level<C> {
+		fn level<C: Clone + Display>(bs: &[Binding<C>], own: &HashMap<&str, &C>, pick: &dyn Fn(&Trigger) -> Chord, available: &dyn Fn(&C) -> bool) -> Level<C> {
 			for (i, b) in bs.iter().enumerate() {
 				let c = pick(&b.on);
 				assert!(is_key(c.key), "{c:?} names no key a keydown normalizes to");
@@ -274,8 +296,18 @@ impl<C: Clone + Display> Trie<C> {
 							label: command.to_string(),
 							id: id.clone(),
 							command: command.clone(),
+							primary: true,
 						},
-						Node::Scope { label, children } => match level(children, pick, available) {
+						Node::Also { id } => match own.get(id.as_str()).unwrap_or_else(|| panic!("{id:?} names no leaf of its layer")) {
+							command if !available(command) => return None,
+							command => Item::Run {
+								label: command.to_string(),
+								id: id.clone(),
+								command: (*command).clone(),
+								primary: false,
+							},
+						},
+						Node::Scope { label, children } => match level(children, own, pick, available) {
 							l if l.is_empty() => return None,
 							l => Item::Scope(label.clone(), l),
 						},
@@ -285,7 +317,7 @@ impl<C: Clone + Display> Trie<C> {
 				.collect()
 		}
 		Self {
-			layers: std::iter::once(&k.root).chain(&k.within).map(|bs| level(bs, &pick, &available)).collect(),
+			layers: layers.iter().zip(&own).map(|(bs, own)| level(bs, own, &pick, &available)).collect(),
 			platform,
 			layer: 0,
 			pending: Vec::new(),
@@ -429,7 +461,8 @@ impl<C: Clone + Display> Trie<C> {
 				let chord = render(c, platform);
 				let sequence = if prefix.is_empty() { chord } else { format!("{prefix} {chord}") };
 				match item {
-					Item::Run { label, id, command } => out.push((
+					Item::Run { primary: false, .. } => {}
+					Item::Run { label, id, command, .. } => out.push((
 						HelpRow {
 							id: id.clone(),
 							sequence,

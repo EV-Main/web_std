@@ -178,6 +178,7 @@ pub(crate) fn bound() -> Vec<(HelpRow, Vec<String>, Vec<String>)> {
 					let keys = [keys, &[b.on.other.key.to_owned()]].concat();
 					walk(children, &labels, &keys, out);
 				}
+				super::Node::Also { .. } => {}
 			}
 		}
 	}

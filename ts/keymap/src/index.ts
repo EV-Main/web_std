@@ -19,8 +19,8 @@ export interface Trigger {
   mac: Chord;
 }
 
-/** A leaf runs its command; a scope opens its children. A leaf's `id` names it across languages and to whatever runs it without its keys (an agent), unique within one keymap. */
-export type Binding<C> = { on: Chord | Trigger } & ({ id: string; run: C } | { label: string; children: readonly Binding<C>[] });
+/** A leaf runs its command; a scope opens its children; `also` is one more chord to the leaf of its layer it names, whose own `on` stays the primary one (help's, a keycap's). A leaf's `id` names it across languages and to whatever runs it without its keys (an agent), unique within one keymap. */
+export type Binding<C> = { on: Chord | Trigger } & ({ id: string; run: C } | { label: string; children: readonly Binding<C>[] } | { also: string });
 
 /** Every chord the page claims without a scope open: the root, and a layer per element (`within`), holding while a keydown's target is inside it. A leader is a root scope. */
 export interface Keymap<C> {
@@ -128,7 +128,8 @@ export function render(on: Chord | Trigger, platform: Platform): string {
   return renderChord(pick(on, platform), platform);
 }
 
-type Item<C> = { label: string } & ({ id: string; run: C } | { children: Level<C> });
+/** `primary`: reached by the leaf's own chord, not an `also`. */
+type Item<C> = { label: string } & ({ id: string; run: C; primary: boolean } | { children: Level<C> });
 type Level<C> = [Chord, Item<C>][];
 
 const same = (a: Chord, b: Chord) => a.key === b.key && !!a.ctrl === !!b.ctrl && !!a.alt === !!b.alt && !!a.meta === !!b.meta;
@@ -146,30 +147,38 @@ export class Trie<C> {
 
   /** A command `available` rejects is unbound; a scope left with nothing in it, too. `label` names a command. */
   constructor(keymap: Keymap<C>, platform: Platform, available: (c: C) => boolean, label: (c: C) => string) {
-    const ids = (bs: readonly Binding<C>[], seen: Set<string>): Set<string> => {
+    const leaves = (bs: readonly Binding<C>[], seen: Map<string, C>): Map<string, C> => {
       bs.forEach(b => {
-        if (!("run" in b)) return ids(b.children, seen);
+        if ("children" in b) return leaves(b.children, seen);
+        if (!("run" in b)) return;
         if (seen.has(b.id)) throw new Error(`${JSON.stringify(b.id)} names two leaves`);
-        seen.add(b.id);
+        seen.set(b.id, b.run);
       });
       return seen;
     };
-    const root = ids(keymap.root, new Set());
-    for (const w of keymap.within ?? [])
-      for (const id of ids(w, new Set())) if (root.has(id)) throw new Error(`${JSON.stringify(id)} names a root leaf and one within an element`);
-    const level = (bs: readonly Binding<C>[]): Level<C> => {
+    const layers = [keymap.root, ...(keymap.within ?? [])];
+    const own = layers.map(bs => leaves(bs, new Map()));
+    const [root, ...within] = own;
+    for (const w of within)
+      for (const id of w.keys()) if (root!.has(id)) throw new Error(`${JSON.stringify(id)} names a root leaf and one within an element`);
+    const level = (bs: readonly Binding<C>[], own: ReadonlyMap<string, C>): Level<C> => {
       bs.forEach((b, i) => {
         const c = pick(b.on, platform);
         if (!isKey(c.key)) throw new Error(`${JSON.stringify(c)} names no key a keydown normalizes to`);
         if (bs.slice(0, i).some(o => same(pick(o.on, platform), c))) throw new Error(`${JSON.stringify(c)} is bound twice in one scope`);
       });
       return bs.flatMap((b): Level<C> => {
-        if ("run" in b) return available(b.run) ? [[pick(b.on, platform), { label: label(b.run), id: b.id, run: b.run }]] : [];
-        const children = level(b.children);
+        if ("run" in b) return available(b.run) ? [[pick(b.on, platform), { label: label(b.run), id: b.id, run: b.run, primary: true }]] : [];
+        if ("also" in b) {
+          const run = own.get(b.also);
+          if (run === undefined) throw new Error(`${JSON.stringify(b.also)} names no leaf of its layer`);
+          return available(run) ? [[pick(b.on, platform), { label: label(run), id: b.also, run, primary: false }]] : [];
+        }
+        const children = level(b.children, own);
         return children.length === 0 ? [] : [[pick(b.on, platform), { label: b.label, children }]];
       });
     };
-    this.#layers = [keymap.root, ...(keymap.within ?? [])].map(level);
+    this.#layers = layers.map((bs, i) => level(bs, own[i]!));
     this.#platform = platform;
   }
 
@@ -275,7 +284,7 @@ export class Trie<C> {
         const chord = renderChord(c, this.#platform);
         const sequence = prefix === "" ? chord : `${prefix} ${chord}`;
         if ("children" in item) walk(item.children, sequence);
-        else out.push([{ id: item.id, sequence, label: item.label }, item.run]);
+        else if (item.primary) out.push([{ id: item.id, sequence, label: item.label }, item.run]);
       }
     };
     const claimed: Chord[] = [];

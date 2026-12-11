@@ -486,8 +486,9 @@ export function Nav() {
   and **`useKeymap()`** — the page's one keymap. `where` is `"leader"`, `"root"`, or a ref to an
   element, whose layer holds the binding while a keydown's target is inside it: there it shadows
   the same chord outside, and acts from a field inside on anything but a bare printable key (a
-  composer's Ctrl+Enter, Esc). Help lists the focused element's leaves first; `useKeymap().bound`
-  and Find list the leader and root only.
+  composer's Ctrl+Enter, Esc). A binding `{ on, also: id }` is one more chord to the leaf `id` of
+  the same layer; the leaf's own chord stays the one help and keycaps show. Help lists the focused
+  element's leaves first; `useKeymap().bound` and Find list the leader and root only.
 - **`Hotbar`** `{ actions: { id, label, icon, binding?, onSelect | panel,
   pressed?, pinned? }[], status?, takeover?: { tone: "warn" | "error", message,
   action? }, labels }` — the bottom strip of a terminal-style app; the app docks
@@ -497,7 +498,7 @@ export function Nav() {
   (`ev-hotbar`). `pressed` is a toggle the app owns. Under a 64rem strip (a
   container query, not the viewport) it is a sideways-scrolling chip row with
   no status. A `takeover` tints the strip and replaces the actions until cleared.
-- **`FindProvider`** `{ on, labels }`, under `KeymapProvider`, with
+- **`FindProvider`** `{ on, also?, labels }`, under `KeymapProvider`, with
   **`useSection(section, rows)`** and **`FindField`** — the page's search. A
   section `{ id, title, prefix, verb }` is its owner's, declared once; its rows
   `{ id, title, subtitle?, keywords?, icon?, binding?, disabled?, run }` come in
@@ -508,8 +509,10 @@ export function Nav() {
   matches across sections lead (Tab jumps between them and the sections), one
   ↑↓ list runs through all, ↵ runs the row, a `disabled` row's reason takes
   the verb's place in the footer. Folds, use counts and recent searches are kept
-  in `localStorage` (`ev-find`). `on` binds it under the leader. `FindField` is
-  the top bar's trigger: a button dressed as the search, its keycaps beside.
+  in `localStorage` (`ev-find`). `on` binds it at the page's root, and is the
+  chord `FindField` shows; each of `also` is one more, at the root or under the
+  leader. `FindField` is the top bar's trigger: a button dressed as the search,
+  its keycaps beside.
 - **`AccountMenu`** `{ account: AccountView, switchHref?, groups?: NavGroup[],
   onSignOut, linkComponent?, profile?, labels }` — `AccountView` is generated from
   `ev_lib::accounts`. Signed in, an initials avatar opening the menu, with a row
@@ -767,6 +770,7 @@ the cell says so.
 | `SystemBanner` glyph | `icon` replaces the tone's glyph; Dioxus drops it with an empty `icon: rsx! {}`, Leptos with `icon=None` | `icon={null}` |
 | `KeyValue` label | Dioxus: an `Element`; Leptos: `KeyValueLabel::{Text, View}` (`.into()` from a string), since only text names the copy button | `label` (`ReactNode`) |
 | time-varying props | Dioxus: plain values; Leptos: signals — `HeaderBalance`, `NotificationBell`, `ModelChip`, `ChatComposer` `streaming` / `disabled`, `ConfirmDialog` `pending` / `error`, `ChatAttachment` `progress`, `AsidePanel` `open` | props |
+| `FindProvider` more chords | none: a Rust page has no leader; one more root chord is a `use_binding` of a `Node::Also { id: FIND_LEAF }` | `also: { on, where: "root" \| "leader" }[]` |
 | `FindRow` icon / rows | `icon`: an `Element` in Dioxus, a `ViewFn` in Leptos; Leptos `use_section` takes `impl Into<Signal<Vec<FindRow>>>` | `icon` (`ReactNode`); `useSection(section, rows)` |
 
 ### Component inventory (all bricks)

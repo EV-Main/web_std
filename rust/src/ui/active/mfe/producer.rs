@@ -115,6 +115,7 @@ impl Hosted {
 					set(&o, "label", &label.into());
 					set(&o, "children", &children.iter().map(|c| js(c, run, closures)).collect::<Array>());
 				}
+				Node::Also { id } => set(&o, "also", &id.into()),
 			}
 			o
 		}

@@ -17,7 +17,8 @@
             { "on": { "key": "s" }, "id": "leader.go.sites", "run": "sites" }
           ]
         },
-        { "on": { "key": "1" }, "id": "leader.one", "run": "one" }
+        { "on": { "key": "1" }, "id": "leader.one", "run": "one" },
+        { "on": { "key": "/" }, "also": "palette" }
       ]
     },
     { "on": { "other": { "key": "z", "ctrl": true }, "mac": { "key": "z", "meta": true } }, "id": "undo", "run": "undo" },
@@ -43,6 +44,8 @@
   "keys": "space-separated keydowns: `+`-joined modifiers, a leading `!` aims the key at an editable, an uppercase letter is shifted, a bare `Shift` is a modifier-only keydown; `code` is the US one. An object is a raw keydown.",
   "steps": "pass · cancelled (a pass that dropped an open scope) · opened · closed · held · run <command>: <sequence>",
   "cases": [
+    { "why": "an also runs the leaf it names, by its own sequence", "keys": ["Alt+s", "/", "Ctrl+k"], "steps": ["opened", "run palette: Alt+s /", "run palette: Ctrl+k"] },
+    { "why": "an also drops out with the leaf it names", "unavailable": ["palette"], "keys": ["Alt+s", "/"], "steps": ["opened", "cancelled"] },
     { "why": "the leader opens its scope, a leaf runs", "keys": ["Alt+s", "u"], "steps": ["opened", "run undo: Alt+s u"] },
     { "why": "bare keys are not ours", "keys": ["u", "U", "?", "Backspace", "Escape"], "steps": ["pass", "pass", "pass", "pass", "pass"] },
     { "why": "a modifier-only keydown on the way to a shifted key keeps the scope", "keys": ["Alt+s", "Shift", "U"], "steps": ["opened", "pass", "run redo: Alt+s Shift+u"] },
@@ -58,7 +61,8 @@
       { "chord": "?", "label": "help", "scope": false },
       { "chord": "s", "label": "cache", "scope": false },
       { "chord": "g", "label": "go", "scope": true },
-      { "chord": "1", "label": "one", "scope": false }
+      { "chord": "1", "label": "one", "scope": false },
+      { "chord": "/", "label": "palette", "scope": false }
     ] } },
     { "why": "Esc closes an open scope, and only an open one", "keys": ["Alt+s", "Escape", "Escape"], "steps": ["opened", "closed", "pass"] },
     { "why": "a leaf closes the scope", "keys": ["Alt+s", "1"], "steps": ["opened", "run one: Alt+s 1"], "hint": null },
@@ -196,6 +200,9 @@
     { "why": "one id on two leaves", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "s", "alt": true }, "label": "leader", "children": [{ "on": { "key": "u" }, "id": "a", "run": "b" }] }], "panics": "names two leaves" },
     { "why": "one id on two leaves of one local layer", "keymap": [], "within": [[{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "v" }, "id": "a", "run": "b" }]], "panics": "names two leaves" },
     { "why": "a local id naming a root leaf", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }], "within": [[{ "on": { "key": "v" }, "id": "a", "run": "b" }]], "panics": "names a root leaf" },
-    { "why": "a chord bound twice in one local layer", "keymap": [], "within": [[{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "u" }, "id": "b", "run": "b" }]], "panics": "twice" }
+    { "why": "a chord bound twice in one local layer", "keymap": [], "within": [[{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "u" }, "id": "b", "run": "b" }]], "panics": "twice" },
+    { "why": "an also naming no leaf", "keymap": [{ "on": { "key": "u" }, "also": "a" }], "panics": "names no leaf" },
+    { "why": "an also naming a leaf of another layer", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }], "within": [[{ "on": { "key": "v" }, "also": "a" }]], "panics": "names no leaf" },
+    { "why": "an also on the chord of a leaf in its scope", "keymap": [{ "on": { "key": "u" }, "id": "a", "run": "a" }, { "on": { "key": "u" }, "also": "a" }], "panics": "twice" }
   ]
 }

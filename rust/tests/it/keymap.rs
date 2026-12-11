@@ -38,15 +38,17 @@ fn bindings(v: &Value) -> Vec<Binding<String>> {
 				},
 				None => chord(&b["on"]).into(),
 			},
-			node: match b.get("run") {
-				Some(run) => Node::Run {
+			node: match (b.get("run"), b.get("also")) {
+				(Some(run), None) => Node::Run {
 					id: text(&b["id"]),
 					command: text(run),
 				},
-				None => Node::Scope {
+				(None, Some(also)) => Node::Also { id: text(also) },
+				(None, None) => Node::Scope {
 					label: text(&b["label"]),
 					children: bindings(&b["children"]),
 				},
+				(Some(_), Some(_)) => panic!("a binding is a leaf or an also, not both: {b}"),
 			},
 		})
 		.collect()
@@ -171,6 +173,7 @@ fn help_lists_every_bound_leaf() {
 			.flat_map(|b| match &b.node {
 				Node::Run { id, .. } => vec![id.clone()],
 				Node::Scope { children, .. } => ids(children),
+				Node::Also { .. } => vec![],
 			})
 			.collect()
 	}
