@@ -1,27 +1,27 @@
-import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { NavBadge, NavDot } from "../src/components/shell/nav-badge";
+import { Count } from "../src/components/atomic/count";
+import { NavDot } from "../src/components/shell/nav-dot";
 
-describe("NavBadge", () => {
+describe("Count", () => {
   it("shows the count up to the cap and `{max}+` past it", () => {
-    const { container, rerender } = render(<NavBadge count={99} />);
+    const { container, rerender } = render(<Count count={99} />);
     expect(container).toHaveTextContent("99");
-    rerender(<NavBadge count={100} />);
+    rerender(<Count count={100} />);
     expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent("99+");
-    rerender(<NavBadge count={12} max={9} />);
+    rerender(<Count count={12} max={9} />);
     expect(container.querySelector('[aria-hidden="true"]')).toHaveTextContent("9+");
   });
 
   it("speaks the real count, through an overridable label", () => {
-    const { container, rerender } = render(<NavBadge count={150} />);
-    expect(container.querySelector(".sr-only")).toHaveTextContent("150 new");
-    rerender(<NavBadge count={150} label={(n) => `${n} непрочитанных`} />);
+    const { container, rerender } = render(<Count count={150} />);
+    expect(container.querySelector(".sr-only")).toHaveTextContent("150");
+    rerender(<Count count={150} label={(n) => `${n} непрочитанных`} />);
     expect(container.querySelector(".sr-only")).toHaveTextContent("150 непрочитанных");
   });
 
   it("draws nothing for zero", () => {
-    const { container } = render(<NavBadge count={0} />);
+    const { container } = render(<Count count={0} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

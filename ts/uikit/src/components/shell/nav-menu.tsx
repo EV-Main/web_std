@@ -6,9 +6,9 @@ import { NAVIGATION_MENU_TRIGGER_CHEVRON } from "../../generated/navigation-menu
 import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
 import { iconShapes } from "../../icons/icon-shapes";
 import { NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, navigationMenuTriggerStyle } from "../atomic/navigation-menu";
-import { NavBadge } from "./nav-badge";
+import { Count } from "../atomic/count";
 import { CURRENT, NAV_FOCUS, NavLink, type NavLinkCallbacks } from "./nav-link";
-import { resolveActiveNavItem, type NavGroup, type NavItem } from "./nav-model";
+import { newCount, resolveActiveNavItem, type NavGroup, type NavItem } from "./nav-model";
 
 export interface NavMenuProps {
   label: React.ReactNode;
@@ -161,7 +161,7 @@ function NavMenuRow({ item, current, row }: { item: NavItem; current: boolean; r
         <span className="flex items-center gap-2 font-medium">
           <span className="min-w-0 truncate">{item.label}</span>
           {typeof item.badge === "number" ? (
-            <NavBadge count={item.badge} {...(row.badgeLabel ? { label: row.badgeLabel } : {})} />
+            <Count count={item.badge} tone="primary" label={row.badgeLabel ?? newCount} />
           ) : (
             item.badge
           )}

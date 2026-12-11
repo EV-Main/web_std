@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { cn } from "../../lib/cn";
-import { NavBadge } from "./nav-badge";
+import { Count } from "../atomic/count";
 import { labelTitle, NavLink, type NavLinkCallbacks } from "./nav-link";
-import { resolveActiveNavItem, type NavItem } from "./nav-model";
+import { newCount, resolveActiveNavItem, type NavItem } from "./nav-model";
 import { usePendingNavigation } from "./use-shell-nav";
 
 export interface BottomTabBarLabels {
@@ -83,11 +83,7 @@ export function BottomTabBar({
             <span className="relative shrink-0">
               <Icon className="size-5" />
               {typeof item.badge === "number" ? (
-                <NavBadge
-                  count={item.badge}
-                  variant="corner"
-                  {...(labels.badge ? { label: labels.badge } : {})}
-                />
+                <Count count={item.badge} tone="primary" corner label={labels.badge ?? newCount} />
               ) : (
                 item.badge
               )}

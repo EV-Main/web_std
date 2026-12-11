@@ -41,6 +41,13 @@ Rust crate and its TypeScript mirror at once.
 
 ### Breaking
 
+- **`Count`: one element for how many an owner holds** (#305). `NavBadge` is `Count`, an atomic
+  in TS and both Rust ports: `{ count, max, label?, tone, corner }`, a borderless stadium filled in its
+  `Tone` (in a row) or the tone's ink with a `background` label (on a glyph's corner). `variant` is
+  `corner`; `tone` defaults to `neutral` (nav rows and tabs pass `primary`); without `label` the
+  count itself is spoken (the nav parts keep `"{n} new"`). Find's section headings draw a `Count`,
+  so `FIND_COUNT` goes. `NavDot` stays, in `nav-dot`.
+
 - **`accounts_server::Config` takes `brand`** (`ev_lib` 0.37.0): the name the pages of `Accounts` are
   signed with.
 

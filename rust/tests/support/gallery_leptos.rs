@@ -9,7 +9,7 @@ use leptos::prelude::*;
 #[rustfmt::skip]
 #[allow(clippy::type_complexity)] // a `(label, demo fn)` table reads fine as-is
 const GALLERY: &[(&str, fn() -> AnyView)] = &[
-	("Button", d_button), ("ButtonAccent", d_button_accent), ("Badge", d_badge), ("Label", d_label),
+	("Button", d_button), ("ButtonAccent", d_button_accent), ("Badge", d_badge), ("Count", d_count), ("Label", d_label),
 	("Kbd", d_kbd), ("Avatar", d_avatar), ("Separator", d_separator), ("Skeleton", d_skeleton),
 	("Spinner", d_spinner), ("Progress", d_progress), ("Alert", d_alert), ("Card", d_card),
 	("Table", d_table), ("TableCard", d_table_card), ("Breadcrumb", d_breadcrumb), ("Pagination", d_pagination),
@@ -109,6 +109,18 @@ fn d_badge() -> AnyView {
 		<Badge tone=Tone::Info>"Info"</Badge>
 		<Badge tone=Tone::Warn>"Warn"</Badge>
 		<Badge tone=Tone::Error>"Error"</Badge>
+	}
+	.into_any()
+}
+
+fn d_count() -> AnyView {
+	view! {
+		<Count count=3usize />
+		<Count count=21usize tone=Tone::Primary />
+		<Count count=150usize tone=Tone::Error label=Callback::new(|n: usize| format!("{n} new")) />
+		<span class="relative inline-flex size-5">
+			<Count count=4usize tone=Tone::Primary corner=true />
+		</span>
 	}
 	.into_any()
 }

@@ -71,6 +71,7 @@ pub use command::*;
 pub use confirm_dialog::{ConfirmDialog, ConfirmDialogLabels};
 pub use container::Container;
 pub use context_menu::*;
+pub use count::Count;
 pub use date_time_picker::*;
 pub use dialog::*;
 pub use drawer::*;

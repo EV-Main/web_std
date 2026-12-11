@@ -5,12 +5,13 @@ import { cn } from "../../lib/cn";
 import { useFloating } from "../../primitives/use-floating";
 import { SECTION_LABEL_BASE, sectionLabelToneClasses } from "../../generated/section-label";
 import { IconButton } from "../derived/icon-button";
-import { NavBadge } from "./nav-badge";
+import { Count } from "../atomic/count";
 import { CURRENT, labelTitle, NAV_FOCUS, NavLink, ROW, type NavLinkCallbacks } from "./nav-link";
 import { NavCollapse, NavGroupHeader, useNavGroupOpen, type NavCollapseLabels } from "./nav-collapse";
 import {
   isNavPanel,
   navItemMatch,
+  newCount,
   resolveActiveNavItem,
   type NavGroup,
   type NavItem,
@@ -427,7 +428,7 @@ function ShellNavIcon({
         <span className="relative">
           <Icon className="size-4.5" />
           {typeof item.badge === "number" && (
-            <NavBadge count={item.badge} variant="corner" {...(row.badgeLabel ? { label: row.badgeLabel } : {})} />
+            <Count count={item.badge} tone="primary" corner label={row.badgeLabel ?? newCount} />
           )}
         </span>
         <span className="sr-only">{item.label}</span>
@@ -476,7 +477,7 @@ function ShellNavRow({
               the rail widens to the longest translation instead of truncating. */}
           <span className="min-w-0 flex-1 truncate">{item.label}</span>
           {typeof item.badge === "number" ? (
-            <NavBadge count={item.badge} {...(row.badgeLabel ? { label: row.badgeLabel } : {})} />
+            <Count count={item.badge} tone="primary" label={row.badgeLabel ?? newCount} />
           ) : (
             item.badge
           )}

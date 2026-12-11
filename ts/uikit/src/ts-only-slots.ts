@@ -39,7 +39,6 @@ export const TS_ONLY_SLOTS = [
   "native-select-group",
   "native-select-option",
   "native-select-wrapper",
-  "nav-badge",
   "nav-collapse",
   "nav-dot",
   "nav-group-header",

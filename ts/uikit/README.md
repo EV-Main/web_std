@@ -424,7 +424,7 @@ export function Nav() {
   several items claim a path, **one** wins — an exact hit, else the longest
   prefix, else the first — so overlapping items never light two rows.
   `resolveActiveNavItem` / `isNavItemActive` are exported for your own chrome.
-  `badge: number` draws a `NavBadge`; any other node is drawn as given.
+  `badge: number` draws a primary `Count`; any other node is drawn as given.
   `trailing` may be a function of `{ active, pending }`. `external` renders a
   plain `<a>` that is never current.
 - **`NavMenu`** — a top bar's item inside a `NavigationMenuList`: `label`,
@@ -477,9 +477,7 @@ export function Nav() {
   callbacks and optimistic mark, `labels` `{ nav, badge(n) }`. One rule slides by
   whole tab widths and fades on a route no tab claims; a numeric `badge` sits
   on the icon's corner.
-- **`NavBadge`** `{ count, max = 99, label(n), variant: "pill" | "corner",
-  active }` shows `99+` and speaks the real count; **`NavDot`** `{ tone, label?,
-  corner? }` is a presence dot.
+- **`NavDot`** `{ tone, label?, corner? }` is a presence dot.
 - **`MobileAppBar`** `{ title, back?: { href } | { onClick }, right?,
   linkComponent?, hideFrom = "lg", labels: { back } }` — sticky under
   `--ev-shell-offset`; with `back` the title centres.
@@ -773,7 +771,7 @@ the cell says so.
 
 ### Component inventory (all bricks)
 
-- **Tier A — static (23):** badge, button, button-group, card, input, textarea,
+- **Tier A — static (24):** badge, count, button, button-group, card, input, textarea,
   label, field, separator, skeleton, spinner, kbd, table, container, alert,
   breadcrumb, empty, item, input-group, avatar, progress, pagination,
   native-select (TS-only).
@@ -790,7 +788,7 @@ the cell says so.
   artwork: `Logo` masks whatever `--brand-mark` / `--brand-aspect` the consumer
   declares beside the palette, and the status pages use it for their mark.
 - **App shell — TS-only (10):** app-shell, shell-nav, bottom-tab-bar,
-  nav-badge (`NavBadge` / `NavDot`), mobile-app-bar, page-frame
+  nav-dot, mobile-app-bar, page-frame
   (`PageFrame` / `PageHeading`), section-nav, resource-error, settled — see
   [App shell](#app-shell). `TopBar`, `SystemBanner`, `SectionLabel`,
   `AccountMenu` and `FindProvider` have Rust twins (next item).
@@ -822,7 +820,7 @@ A variant names the state ([`docs/spec/variants.md`](../../docs/spec/variants.md
 | component | values |
 |---|---|
 | `Button` | `primary` (the filled call to action, default) · `secondary` · `outline` · `ghost` · `destructive` · `link` |
-| `Badge` | `neutral` (default) · `primary` · `positive` · `info` · `warn` · `error` |
+| `Badge`, `Count` | `neutral` (default) · `primary` · `positive` · `info` · `warn` · `error` |
 | `Alert` | `neutral` (default) · `destructive` · `success` · `info` |
 | menu item (`DropdownMenuItem`, `ContextMenuItem`, `MenubarItem`) | `neutral` · `destructive` |
 | `SystemBanner` | `neutral` · `primary` · `info` (default) · `warn` |
@@ -991,7 +989,7 @@ measuring needs host-only `web-sys`). Known gaps:
 - **TS-only for now:** `NativeSelect`, the `Field` id hand-off,
   `SelectValue` labels, `ListRows` / `ListRow` (a table's phone form), the
   rest of the [app shell](#app-shell) (`AppShell`, `ShellNav`, `BottomTabBar`,
-  `NavBadge` / `NavDot`, `MobileAppBar`,
+  `NavDot`, `MobileAppBar`,
   `PageFrame` / `PageHeading`, `SectionNav`, `ResourceError`, `Settled`,
   `Hotbar`) and
   the parts that need a browser API Rust does not wrap: `AnimatedNumber` /

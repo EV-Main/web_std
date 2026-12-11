@@ -12,7 +12,7 @@ use crate::{
 		uikit::{
 			core::{Bound, Chosen, Entry, Find, Kept, Origin, Press, RowData},
 			dioxus::{
-				Badge, COMMAND_ITEM, Dialog, DialogContent, DialogTitle, FIND, FIND_BAND, FIND_BAR, FIND_BAR_GLYPH, FIND_CONTENT, FIND_COUNT, FIND_DIRECTORY, FIND_EMPTY, FIND_FIELD,
+				Badge, COMMAND_ITEM, Count, Dialog, DialogContent, DialogTitle, FIND, FIND_BAND, FIND_BAR, FIND_BAR_GLYPH, FIND_CONTENT, FIND_DIRECTORY, FIND_EMPTY, FIND_FIELD,
 				FIND_FIELD_PLACEHOLDER, FIND_FOLD, FIND_FOOTER, FIND_HEADING, FIND_HINT, FIND_HINT_WARN, FIND_INPUT, FIND_LIST, FIND_MORE, FIND_ROW, FIND_ROW_GLYPH, FIND_ROW_IDLE,
 				FIND_ROW_RUNNABLE, FIND_ROW_SUBTITLE, FIND_ROW_TEXT, FIND_SECTION, FIND_SECTIONS, Kbd, SECTION_LABEL_BASE, SectionLabelTone, Slot,
 				chat_message::Glyph,
@@ -369,7 +369,7 @@ fn FindBody() -> Element {
 				},
 				span { {title} }
 				if let Some(count) = count {
-					span { class: FIND_COUNT, "{count}" }
+					Count { count }
 				}
 				if let Some((_, folded)) = section {
 					Glyph { class: FIND_FOLD, {icon_shapes(if folded { Icon::ChevronRight } else { Icon::ChevronDown })} }

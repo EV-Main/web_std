@@ -26,8 +26,6 @@ pub const FIND_ROW_SUBTITLE: &str = "truncate text-caption text-ink-soft";
 /// Fused over the muted `SECTION_LABEL`.
 pub const FIND_HEADING: &str = "flex w-full items-center gap-1.5 px-2 pt-1.5 pb-1 text-left";
 
-pub const FIND_COUNT: &str = "text-ink-faint tabular-nums";
-
 pub const FIND_FOLD: &str = "ml-auto size-3.5";
 
 pub const FIND_BAND: &str = "border-b border-border-subtle pt-1.5 pb-1.5";

@@ -194,7 +194,7 @@ fn a_tone_is_a_tint() {
 			return false;
 		};
 		let Some((tone, alpha)) = color.split_once('/') else { return false };
-		["accent-", "positive", "primary"].iter().any(|t| tone.starts_with(t)) && alpha.starts_with(|c: char| c.is_ascii_digit())
+		["accent-", "positive", "primary", "(color:--tone-"].iter().any(|t| tone.starts_with(t)) && alpha.starts_with(|c: char| c.is_ascii_digit())
 	};
 	const OUTLINE_EDGE: &str = "an outlined control's edge, which a tint's (none in Oldschool) cannot be";
 	const MEASURED: &str = "a shape whose ratio docs/spec/accents.md measures";
@@ -211,7 +211,7 @@ fn a_tone_is_a_tint() {
 			("rust/classes/src/field.rs", "has-data-[state=checked]:bg-primary-ink/5", MEASURED),
 			("rust/classes/src/select.rs", "aria-selected:bg-accent-info/20", FILLED_MARK),
 			("rust/classes/src/select.rs", "data-[reset]:not-aria-selected:bg-accent-trace/20", FILLED_MARK),
-			("ts/uikit/src/components/shell/nav-badge.tsx", "bg-primary-ink/15", FILLED_MARK),
+			("rust/classes/src/count.rs", "bg-(color:--tone-ink)/15", FILLED_MARK),
 		],
 	);
 	assert!(offending.is_empty(), "a tone at a numeric alpha, where its --tint-* belongs: {offending:#?}");

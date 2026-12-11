@@ -4,7 +4,7 @@ import { renderToPipeableStream } from "react-server-dom-webpack/server.node";
 import { describe, expect, it } from "vitest";
 
 import { AppShell } from "../../src/components/shell/app-shell";
-import { NavBadge } from "../../src/components/shell/nav-badge";
+import { Count } from "../../src/components/atomic/count";
 import { PageFrame } from "../../src/components/shell/page-frame";
 import { TopBar } from "../../src/components/shell/top-bar";
 
@@ -31,9 +31,9 @@ function flight(node: React.ReactNode): Promise<{ payload: string; errors: strin
 }
 
 describe("the app shell's layout renders in a React Server Component", () => {
-  it("AppShell + TopBar + PageFrame + NavBadge", async () => {
+  it("AppShell + TopBar + PageFrame + Count", async () => {
     const { payload, errors } = await flight(
-      <AppShell rail={<aside>rail</aside>} topBar={<TopBar start="Service" end="tokens" />} banner={<NavBadge count={120} />}>
+      <AppShell rail={<aside>rail</aside>} topBar={<TopBar start="Service" end="tokens" />} banner={<Count count={120} />}>
         <PageFrame title="Home">
           <section>one</section>
         </PageFrame>

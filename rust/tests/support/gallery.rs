@@ -12,7 +12,7 @@ use ev_lib::uikit_dioxus::*;
 #[rustfmt::skip]
 #[allow(clippy::type_complexity)] // a `(label, demo fn)` table reads fine as-is
 const GALLERY: &[(&str, fn() -> Element)] = &[
-	("Button", d_button), ("ButtonAccent", d_button_accent), ("Badge", d_badge), ("Label", d_label), ("Kbd", d_kbd),
+	("Button", d_button), ("ButtonAccent", d_button_accent), ("Badge", d_badge), ("Count", d_count), ("Label", d_label), ("Kbd", d_kbd),
 	("Avatar", d_avatar), ("Separator", d_separator), ("Skeleton", d_skeleton),
 	("Spinner", d_spinner), ("Progress", d_progress),
 	("Alert", d_alert), ("Card", d_card), ("Table", d_table), ("TableCard", d_table_card), ("Breadcrumb", d_breadcrumb),
@@ -77,6 +77,17 @@ fn d_badge() -> Element {
 		Badge { tone: Tone::Info, "Info" }
 		Badge { tone: Tone::Warn, "Warn" }
 		Badge { tone: Tone::Error, "Error" }
+	}
+}
+
+fn d_count() -> Element {
+	rsx! {
+		Count { count: 3 }
+		Count { count: 21, tone: Tone::Primary }
+		Count { count: 150, tone: Tone::Error, label: Callback::new(|n: usize| format!("{n} new")) }
+		span { class: "relative inline-flex size-5",
+			Count { count: 4, tone: Tone::Primary, corner: true }
+		}
 	}
 }
 

@@ -12,6 +12,9 @@ import type { NavGroupCollapse } from "./nav-collapse";
  */
 export type NavMatch = "exact" | "prefix" | ((pathname: string) => boolean);
 
+/** A numeric badge's spoken text, where the app gives none. */
+export const newCount = (n: number) => `${n} new`;
+
 export type NavIcon = React.ComponentType<{ className?: string }>;
 
 /** State a row is rendered in; what `trailing` and `renderItem` are told. */
@@ -30,7 +33,7 @@ export interface NavItem {
   icon: NavIcon;
   /** What is there, in a line; a menu's row shows it under the label. */
   description: React.ReactNode;
-  /** A count (`NavBadge`, capped at 99+, `0` draws nothing) or your own node. */
+  /** A {@link Count} or your own node. */
   badge?: number | React.ReactNode;
   /** Anything after the label — a status chip; a function is told the row's state. */
   trailing?: React.ReactNode | ((state: NavItemState) => React.ReactNode);
