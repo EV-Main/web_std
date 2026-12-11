@@ -23,6 +23,8 @@ use crate::{
 	},
 };
 
+type Registered = Vec<(usize, FindSection, Vec<FindRow>)>;
+
 /// One result of a [`FindSection`]. Mirrors the TS `FindRow`.
 #[derive(Clone, PartialEq)]
 pub struct FindRow {
@@ -38,21 +40,6 @@ pub struct FindRow {
 	/// Why it can't run now: the footer says it in place of the verb.
 	pub disabled: Option<String>,
 	pub run: EventHandler<()>,
-}
-
-type Registered = Vec<(usize, FindSection, Vec<FindRow>)>;
-
-#[derive(Clone)]
-struct Ctx {
-	entries: Signal<Registered>,
-	open: Signal<bool>,
-	labels: Signal<FindLabels>,
-	on: Trigger,
-	next: Rc<Cell<usize>>,
-}
-
-fn use_find(hook: &str) -> Ctx {
-	try_use_context::<Ctx>().unwrap_or_else(|| panic!("{hook} needs a FindProvider above it"))
 }
 
 /// Contributes `section` and its rows to the page's search while the calling component is mounted.
@@ -149,6 +136,19 @@ pub fn FindField(#[props(default)] class: String) -> Element {
 			Kbd { {ctx.on.render(platform())} }
 		}
 	}
+}
+
+#[derive(Clone)]
+struct Ctx {
+	entries: Signal<Registered>,
+	open: Signal<bool>,
+	labels: Signal<FindLabels>,
+	on: Trigger,
+	next: Rc<Cell<usize>>,
+}
+
+fn use_find(hook: &str) -> Ctx {
+	try_use_context::<Ctx>().unwrap_or_else(|| panic!("{hook} needs a FindProvider above it"))
 }
 
 /// Read after mount, so the server render and the first client render agree.

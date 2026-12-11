@@ -21,6 +21,8 @@ use crate::{
 	},
 };
 
+type Registered = Vec<(usize, FindSection, Vec<FindRow>)>;
+
 /// One result of a [`FindSection`]. Mirrors the TS `FindRow`.
 #[derive(Clone)]
 pub struct FindRow {
@@ -36,21 +38,6 @@ pub struct FindRow {
 	/// Why it can't run now: the footer says it in place of the verb.
 	pub disabled: Option<String>,
 	pub run: Callback<()>,
-}
-
-type Registered = Vec<(usize, FindSection, Vec<FindRow>)>;
-
-#[derive(Clone, Copy)]
-struct Ctx {
-	entries: RwSignal<Registered>,
-	open: RwSignal<bool>,
-	labels: StoredValue<FindLabels>,
-	on: Trigger,
-	next: StoredValue<usize>,
-}
-
-fn use_find(hook: &str) -> Ctx {
-	use_context::<Ctx>().unwrap_or_else(|| panic!("{hook} needs a FindProvider above it"))
 }
 
 /// Contributes `section` and its rows to the page's search while the calling component is mounted.
@@ -148,6 +135,19 @@ pub fn FindField(#[prop(optional, into)] class: String) -> impl IntoView {
 			<Kbd>{move || ctx.on.render(platform.get())}</Kbd>
 		</button>
 	}
+}
+
+#[derive(Clone, Copy)]
+struct Ctx {
+	entries: RwSignal<Registered>,
+	open: RwSignal<bool>,
+	labels: StoredValue<FindLabels>,
+	on: Trigger,
+	next: StoredValue<usize>,
+}
+
+fn use_find(hook: &str) -> Ctx {
+	use_context::<Ctx>().unwrap_or_else(|| panic!("{hook} needs a FindProvider above it"))
 }
 
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]

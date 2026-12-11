@@ -11,6 +11,15 @@ use crate::ui::keymap::KeyInput;
 /// The keymap leaf that opens and closes the search: its own row is never shown.
 pub(crate) const FIND_LEAF: &str = "find";
 
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
+pub(crate) const STORE: &str = "ev-find";
+
+const RECENT: usize = 5;
+/// Rows a section shows unless narrowed to or named by the query; on an empty query, fewer.
+const SHOWN: usize = 8;
+const DIRECTORY: usize = 3;
+const BAND: usize = 4;
+const DAY_MS: f64 = 86_400_000.0;
 /// A group of results, declared once by its owner. Mirrors the TS `FindSection`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FindSection {
@@ -72,15 +81,6 @@ impl Kept {
 		next
 	}
 }
-
-#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
-pub(crate) const STORE: &str = "ev-find";
-const RECENT: usize = 5;
-/// Rows a section shows unless narrowed to or named by the query; on an empty query, fewer.
-const SHOWN: usize = 8;
-const DIRECTORY: usize = 3;
-const BAND: usize = 4;
-const DAY_MS: f64 = 86_400_000.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Section {
