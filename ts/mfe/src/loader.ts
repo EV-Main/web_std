@@ -54,8 +54,14 @@ const loads = new Map<string, Load>();
 
 const NEVER = new Promise<void>(() => {});
 
-// A page enforcing Trusted Types takes no string as `script.src`; its CSP `script-src` is what limits the URL.
-const trusted = (globalThis as { trustedTypes?: { createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } } }).trustedTypes?.createPolicy('evinvest-mfe', { createScriptURL: url => url });
+// A page enforcing Trusted Types takes no string as `script.src`; the host's CSP `script-src` limits where, this policy that it is a secure URL.
+const trusted = (globalThis as { trustedTypes?: { createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } } }).trustedTypes?.createPolicy('evinvest-mfe', {
+  createScriptURL: url => {
+    const parsed = new URL(url, location.href);
+    if (parsed.origin !== location.origin && parsed.protocol !== 'https:') throw new TypeError(`evinvest-mfe: ${url} is neither this origin nor https`);
+    return url;
+  },
+});
 
 function scriptsFor(tag: string): HTMLScriptElement[] {
   return Array.from(document.querySelectorAll<HTMLScriptElement>('script[data-mfe]')).filter(
