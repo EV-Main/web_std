@@ -20,8 +20,6 @@ export interface OnboardingProps {
   title: string;
   description: string;
   steps: readonly OnboardingStep[];
-  /** What the ring goes around: the account's avatar. */
-  children: React.ReactNode;
 }
 
 const MOTION = "duration-(--ev-dur-base) ease-(--ev-ease-out) motion-reduce:transition-none";
@@ -42,12 +40,10 @@ function Ring({ done, of, className, children }: { done: number; of: number; cla
 }
 
 /**
- * A ring around `children` whose arc is the share of `steps` done, and nothing more. Hovered, a count slides out to its left;
- * resting on it opens the checklist, a click opens it and keeps it. The first step not done is the one the panel raises. With every step
- * done it is `children` alone.
+ * A ring whose arc is the share of `steps` done, and nothing more until hovered: then its count shows, and resting on it opens the
+ * checklist; a click (a tap) opens it and keeps it. The first step not done is the one the panel raises. With every step done it is gone.
  */
-export function Onboarding({ title, description, steps, children }: OnboardingProps) {
-  const [hover, setHover] = React.useState(false);
+export function Onboarding({ title, description, steps }: OnboardingProps) {
   const [open, setOpen] = React.useState<"hover" | "click" | null>(null);
   const leaving = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const stay = () => {
@@ -62,51 +58,33 @@ export function Onboarding({ title, description, steps, children }: OnboardingPr
   const intent = useHoverIntent({ onOpen: () => setOpen(o => o ?? "hover"), onClose: () => {}, openDelay: 300 });
 
   const done = steps.filter(s => s.done).length;
-  if (done === steps.length) return <>{children}</>;
+  if (done === steps.length) return null;
   const next = steps.findIndex(s => !s.done);
   const count = `${done}/${steps.length}`;
 
   return (
     <Popover open={open !== null} onOpenChange={o => setOpen(o ? "click" : null)}>
-      <PopoverAnchor
-        data-slot="onboarding"
-        data-expanded={hover || open !== null}
-        className="group/onboarding relative inline-flex items-center"
-        onPointerEnter={e => {
-          if (e.pointerType !== "mouse") return;
-          stay();
-          setHover(true);
-        }}
-        onPointerLeave={e => {
-          if (e.pointerType !== "mouse") return;
-          setHover(false);
-          leave();
-        }}
-      >
-        <span aria-hidden className={cn("absolute -inset-1 rounded-full bg-secondary opacity-0 transition-opacity group-focus-within/onboarding:opacity-100", SHOWN + "opacity-100", MOTION)} />
-        <Ring done={done} of={steps.length} className={cn("pointer-events-none absolute -inset-1 transition-opacity group-focus-within/onboarding:opacity-0", SHOWN + "opacity-0", MOTION)} />
+      <PopoverAnchor asChild>
         <button
           type="button"
-          data-slot="onboarding-count"
+          data-slot="onboarding"
           aria-label={`${title}: ${done} of ${steps.length}`}
           aria-expanded={open !== null}
-          className={cn(
-            "absolute -top-1 -bottom-1 right-1/2 flex items-center rounded-l-full bg-secondary pr-[calc(50%+6px)] pl-1 outline-none",
-            "pointer-events-none opacity-0 [clip-path:inset(0_0_0_100%)] transition-[opacity,clip-path] focus-visible:ring-2 focus-visible:ring-ring",
-            "group-focus-within/onboarding:pointer-events-auto group-focus-within/onboarding:opacity-100 group-focus-within/onboarding:[clip-path:inset(0)]",
-            SHOWN + "pointer-events-auto",
-            SHOWN + "opacity-100",
-            SHOWN + "[clip-path:inset(0)]",
-            MOTION,
-          )}
+          className={cn("group/onboarding grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-secondary", MOTION)}
           onClick={() => setOpen(o => (o === "click" ? null : "click"))}
-          {...intent}
+          onPointerEnter={e => {
+            if (e.pointerType === "mouse") stay();
+            intent.onPointerEnter(e);
+          }}
+          onPointerLeave={e => {
+            if (e.pointerType === "mouse") leave();
+            intent.onPointerLeave(e);
+          }}
         >
           <Ring done={done} of={steps.length} className="size-7">
-            <span className="font-mono text-[10px] font-semibold text-ink">{count}</span>
+            <span className={cn("font-mono text-[10px] font-semibold text-ink opacity-0 transition-opacity group-hover/onboarding:opacity-100 group-focus-visible/onboarding:opacity-100 group-aria-expanded/onboarding:opacity-100", MOTION)}>{count}</span>
           </Ring>
         </button>
-        <span className="relative">{children}</span>
       </PopoverAnchor>
       <PopoverContent
         data-slot="onboarding-panel"

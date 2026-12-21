@@ -45,7 +45,6 @@ export const TS_ONLY_SLOTS = [
   "nav-link",
   "nav-menu-list",
   "onboarding",
-  "onboarding-count",
   "onboarding-panel",
   "onboarding-step",
   "page-frame",
