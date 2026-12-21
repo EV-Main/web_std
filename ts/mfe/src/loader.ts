@@ -54,8 +54,13 @@ const loads = new Map<string, Load>();
 
 const NEVER = new Promise<void>(() => {});
 
+type Policy = { createScriptURL(url: string): unknown };
+const POLICY = Symbol.for('evinvest.mfe.policy');
+
 // A page enforcing Trusted Types takes no string as `script.src`; the host's CSP `script-src` limits where, this policy that it is a secure URL.
-const trusted = (globalThis as { trustedTypes?: { createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } } }).trustedTypes?.createPolicy('evinvest-mfe', {
+// One per page: every bundle that carries this loader would otherwise create the name again, which throws.
+const shared = globalThis as { trustedTypes?: { createPolicy(name: string, rules: { createScriptURL(url: string): string }): Policy }; [POLICY]?: Policy };
+shared[POLICY] ??= shared.trustedTypes?.createPolicy('evinvest-mfe', {
   createScriptURL: url => {
     const parsed = new URL(url, location.href);
     if (parsed.origin !== location.origin && parsed.protocol !== 'https:') throw new TypeError(`evinvest-mfe: ${url} is neither this origin nor https`);
@@ -76,7 +81,7 @@ function inject(tag: string, scriptUrl: string): Promise<void> {
   if (scriptsFor(tag).length > 0) return NEVER;
   const script = document.createElement('script');
   script.type = 'module';
-  script.src = trusted ? (trusted.createScriptURL(scriptUrl) as string) : scriptUrl;
+  script.src = (shared[POLICY]?.createScriptURL(scriptUrl) as string | undefined) ?? scriptUrl;
   script.dataset['mfe'] = tag;
   return new Promise<void>(resolve => {
     script.addEventListener(
