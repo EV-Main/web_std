@@ -36,7 +36,7 @@ export function PageHeading({ title, description, eyebrow, actions, className, .
   return (
     <header
       data-slot="page-heading"
-      className={cn("flex items-center justify-between gap-4", className)}
+      className={cn("flex flex-wrap items-center justify-between gap-4", className)}
       {...props}
     >
       <div className="flex min-w-0 flex-col gap-1">
@@ -44,7 +44,7 @@ export function PageHeading({ title, description, eyebrow, actions, className, .
         <h1 className="text-h1 font-semibold text-ink">{title}</h1>
         {description !== undefined && <p className="text-sm text-ink-soft">{description}</p>}
       </div>
-      {actions !== undefined && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
+      {actions !== undefined && <div className="flex min-w-0 items-center gap-2.5">{actions}</div>}
     </header>
   );
 }
