@@ -709,6 +709,8 @@ export { Hotbar } from "./components/shell/hotbar";
 export type { HotbarAction, HotbarLabels, HotbarProps } from "./components/shell/hotbar";
 export { FloatingPanel } from "./components/shell/floating-panel";
 export type { FloatingPanelHandle, FloatingPanelProps, PanelSize, Placement } from "./components/shell/floating-panel";
+export { Onboarding } from "./components/shell/onboarding";
+export type { OnboardingProps, OnboardingStep } from "./components/shell/onboarding";
 export { KeymapProvider, useBinding, useKeymap } from "./components/shell/keymap";
 export { FindField, FindProvider, useSection } from "./components/shell/find";
 export type { FindLabels, FindProviderProps, FindRow, FindSection } from "./components/shell/find";
