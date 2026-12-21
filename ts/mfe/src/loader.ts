@@ -54,6 +54,9 @@ const loads = new Map<string, Load>();
 
 const NEVER = new Promise<void>(() => {});
 
+// A page enforcing Trusted Types takes no string as `script.src`; its CSP `script-src` is what limits the URL.
+const trusted = (globalThis as { trustedTypes?: { createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } } }).trustedTypes?.createPolicy('evinvest-mfe', { createScriptURL: url => url });
+
 function scriptsFor(tag: string): HTMLScriptElement[] {
   return Array.from(document.querySelectorAll<HTMLScriptElement>('script[data-mfe]')).filter(
     script => script.dataset['mfe'] === tag,
@@ -67,7 +70,7 @@ function inject(tag: string, scriptUrl: string): Promise<void> {
   if (scriptsFor(tag).length > 0) return NEVER;
   const script = document.createElement('script');
   script.type = 'module';
-  script.src = scriptUrl;
+  script.src = trusted ? (trusted.createScriptURL(scriptUrl) as string) : scriptUrl;
   script.dataset['mfe'] = tag;
   return new Promise<void>(resolve => {
     script.addEventListener(
