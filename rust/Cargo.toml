@@ -4,6 +4,7 @@ version = "0.38.1"
 edition = "2024"
 description = "EV-invest shared Rust libraries, one per feature"
 license = "BlueOak-1.0.0"
+exclude = ["src/ui/uikit/core/fonts_src/*.ttf"] # build inputs of fonts/*.woff2
 repository = "https://github.com/EV-Main/web_std"
 
 [package.metadata.docs.rs]

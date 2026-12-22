@@ -21,6 +21,15 @@ Rust crate and its TypeScript mirror at once.
 
 ## [Unreleased]
 
+### Changed
+
+- **uikit `Fonts` ships WOFF2 split by unicode range** (`ev_lib`, Dioxus and Leptos): one `@font-face` per
+  family, style and range (latin, latin-ext, vietnamese, cyrillic, cyrillic-ext, greek, greek-ext; Playfair
+  has no greek) with `unicode-range`, so a page fetches only the ranges its text uses: a latin page loads
+  ~105 KB of Inter and Playfair instead of ~485 KB brotli'd TTFs. Leptos: `FONT_FILES` now lists the
+  `<stem>-<range>.woff2` files (serve all of them under `base`). Regenerate with
+  `core/fonts_src/build.py`.
+
 ### Added
 
 - **`accounts_server::Page`** (`ev_lib` 0.37.0): the one page every accounts screen is, a card signed with
