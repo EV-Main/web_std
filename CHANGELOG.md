@@ -23,6 +23,8 @@ Rust crate and its TypeScript mirror at once.
 
 ### Changed
 
+- **uikit `Fonts` (Dioxus) bundles each WOFF2 as its own hashed asset** (`ev_lib`): a folder asset keeps its
+  files' names, so a server caching `/assets/` as content-hashed kept stale faces across a font change.
 - **uikit `Fonts` ships WOFF2 split by unicode range** (`ev_lib`, Dioxus and Leptos): one `@font-face` per
   family, style and range (latin, latin-ext, vietnamese, cyrillic, cyrillic-ext, greek, greek-ext; Playfair
   has no greek) with `unicode-range`, so a page fetches only the ranges its text uses: a latin page loads
