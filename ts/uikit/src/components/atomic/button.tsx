@@ -81,8 +81,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       href={href}
       ref={ref as React.Ref<never>}
       className={cn(buttonVariants({ variant, size, icon, accent }), planned !== undefined && PLANNED_FACE, className)}
-      {...(reason === undefined ? {} : { disabled: true, "aria-disabled": true })}
       {...(props as Record<string, unknown>)}
+      {...(reason === undefined ? {} : { disabled: true, "aria-disabled": true })}
     >
       {planned === undefined || icon || asChild ? children : <>{children}<span className={PLANNED_TAG}>{PLANNED}</span></>}
     </Comp>
