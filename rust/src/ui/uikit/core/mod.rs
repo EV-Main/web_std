@@ -11,6 +11,7 @@ use atomic::*;
 use derived::*;
 use shell::*;
 
+mod font_faces;
 mod order;
 mod primitives;
 mod selection;
@@ -33,6 +34,7 @@ pub use find::FindSection;
 pub(crate) use find::{Bound, Chosen, Entry, Find, Item, Kept, Origin, Press, RowData, View};
 #[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub(crate) use find::{FIND_LEAF, STORE};
+pub(crate) use font_faces::font_face_css;
 pub(crate) use form::FormItemContext;
 pub use header_controls::HeaderNotification;
 pub(crate) use input_otp::InputOtp;
