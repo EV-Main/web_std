@@ -18,6 +18,31 @@ use dioxus::prelude::*;
 /// `ui-sans-serif`. It stays here until there is somewhere for it to go.
 #[component]
 pub fn Fonts() -> Element {
-	let dir = asset!("/src/ui/uikit/core/fonts", AssetOptions::folder());
-	rsx! { document::Style { {crate::ui::uikit::core::font_face_css(|file| format!("{dir}/{file}"))} } }
+	rsx! { document::Style { {crate::ui::uikit::core::font_face_css(|file| FILES.iter().find(|(name, _)| *name == file).expect("faces.tsv names only the files below").1.to_string())} } }
 }
+
+/// One `asset!` each, not a folder: a folder's files keep their names, and a server caching `/assets/` as content-hashed would keep stale ones.
+const FILES: [(&str, Asset); 22] = [
+	("Inter-cyrillic-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-cyrillic-ext.woff2")),
+	("Inter-cyrillic.woff2", asset!("/src/ui/uikit/core/fonts/Inter-cyrillic.woff2")),
+	("Inter-greek-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-greek-ext.woff2")),
+	("Inter-greek.woff2", asset!("/src/ui/uikit/core/fonts/Inter-greek.woff2")),
+	("Inter-Italic-cyrillic-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-cyrillic-ext.woff2")),
+	("Inter-Italic-cyrillic.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-cyrillic.woff2")),
+	("Inter-Italic-greek-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-greek-ext.woff2")),
+	("Inter-Italic-greek.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-greek.woff2")),
+	("Inter-Italic-latin-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-latin-ext.woff2")),
+	("Inter-Italic-latin.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-latin.woff2")),
+	("Inter-Italic-vietnamese.woff2", asset!("/src/ui/uikit/core/fonts/Inter-Italic-vietnamese.woff2")),
+	("Inter-latin-ext.woff2", asset!("/src/ui/uikit/core/fonts/Inter-latin-ext.woff2")),
+	("Inter-latin.woff2", asset!("/src/ui/uikit/core/fonts/Inter-latin.woff2")),
+	("Inter-vietnamese.woff2", asset!("/src/ui/uikit/core/fonts/Inter-vietnamese.woff2")),
+	("PlayfairDisplay-cyrillic.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-cyrillic.woff2")),
+	("PlayfairDisplay-Italic-cyrillic.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-Italic-cyrillic.woff2")),
+	("PlayfairDisplay-Italic-latin-ext.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-Italic-latin-ext.woff2")),
+	("PlayfairDisplay-Italic-latin.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-Italic-latin.woff2")),
+	("PlayfairDisplay-Italic-vietnamese.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-Italic-vietnamese.woff2")),
+	("PlayfairDisplay-latin-ext.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-latin-ext.woff2")),
+	("PlayfairDisplay-latin.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-latin.woff2")),
+	("PlayfairDisplay-vietnamese.woff2", asset!("/src/ui/uikit/core/fonts/PlayfairDisplay-vietnamese.woff2")),
+];
